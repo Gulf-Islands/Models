@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gabriola Island Annual Groundwater System — Nanaimo Group Cross-Section</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* Custom range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #cbd5e1;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 20px;
+      width: 20px;
+      border-radius: 50%;
+      background: #0284c7;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.25);
+      margin-top: -6px;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #0369a1;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 px-4 sm:px-6 py-3.5 shadow-sm">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+          <span class="text-xs uppercase tracking-wider font-semibold text-sky-300">Salish Sea Hydrogeology • Nanaimo Group</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white mt-0.5">
+          Gabriola Island Annual Groundwater Cross-Section
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-300">
+          Interactive schematic of seasonal recharge, perched mudstone aquitards, fracture connectivity &amp; coastal saltwater balance
+        </p>
+      </div>
+
+      <!-- Direct PNG Export & Quick Presets -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="presetWinterBtn" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-200 border border-slate-700 transition">
+          Jan Recharge
+        </button>
+        <button id="presetSummerBtn" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-200 border border-slate-700 transition">
+          Sep Drawdown
+        </button>
+        <button id="downloadPngBtn" class="px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-sky-600 hover:bg-sky-500 active:bg-sky-700 text-white shadow transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/>
+          </svg>
+          Save PNG Snapshot
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification for Snapshot Save -->
+  <div id="toastBanner" class="hidden fixed bottom-4 right-4 z-50 bg-slate-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toastText">Snapshot saved as PNG.</span>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+    <!-- Left/Main Canvas Column (8 cols on desktop) -->
+    <section class="lg:col-span-8 flex flex-col gap-3">
+      <!-- Interactive Controls Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <!-- Month Slider -->
+        <div class="flex-1">
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="monthSlider" class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Annual Hydrologic Cycle (Month)
+            </label>
+            <span id="monthLabel" class="text-sm font-bold text-sky-700 bg-sky-50 px-2.5 py-0.5 rounded-md border border-sky-200">
+              January — Peak Winter Recharge
+            </span>
+          </div>
+          <input id="monthSlider" type="range" min="0" max="11" step="1" value="0" class="w-full" />
+          <div class="flex justify-between text-[10px] font-medium text-slate-400 mt-1 px-0.5">
+            <span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span>
+            <span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span>
+          </div>
+        </div>
+
+        <!-- Multi-Year Pumping Toggle -->
+        <div class="sm:border-l sm:border-slate-200 sm:pl-4 flex items-center justify-between sm:justify-start gap-3">
+          <div>
+            <div class="text-xs font-semibold text-slate-800">Multi-Year Deep Pumping</div>
+            <div class="text-[11px] text-slate-500">Sustained extraction &gt; recharge</div>
+          </div>
+          <button id="pumpingToggle" type="button" role="switch" aria-checked="false"
+            class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-slate-300 transition-colors duration-200 ease-in-out focus:outline-none">
+            <span id="pumpingKnob"
+              class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-0"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Canvas Container -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+        <div id="canvasWrapper" class="relative w-full h-[430px] sm:h-[510px] bg-sky-50">
+          <canvas id="hydroCanvas"></canvas>
+        </div>
+
+        <!-- Geological Legend Footer -->
+        <div class="bg-slate-50 border-t border-slate-200 px-4 py-3 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="w-4 h-3 rounded-sm bg-[#e6d3a7] border border-[#b89f6b] shrink-0"></span>
+            <span class="text-slate-700 font-medium">Sandstone (Gabriola / Geoffrey)</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-4 h-3 rounded-sm bg-[#64748b] border border-[#334155] shrink-0"></span>
+            <span class="text-slate-700 font-medium">Mudstone / Shale Aquitard</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-4 h-3 rounded-sm bg-[#38bdf8]/45 border border-[#0284c7] shrink-0"></span>
+            <span class="text-slate-700 font-medium">Freshwater Lens &amp; Perched Zone</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-4 h-3 rounded-sm bg-[#1e3a8a]/80 border border-[#172554] shrink-0"></span>
+            <span class="text-slate-700 font-medium">Salish Sea / Saline Wedge</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Telemetry & Hydrogeological Notes Column (4 cols on desktop) -->
+    <aside class="lg:col-span-4 flex flex-col gap-3">
+      <!-- Live Telemetry Readouts -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col gap-3">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wide">Live Aquifer Telemetry</h2>
+          <span id="regimeBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+            Balanced Annual Cycle
+          </span>
+        </div>
+
+        <!-- Metric 1: Season & Recharge -->
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80">
+          <div class="text-[11px] font-semibold uppercase text-slate-500">Precipitation &amp; Recharge Input</div>
+          <div id="statRecharge" class="text-sm font-bold text-slate-800 mt-0.5">High (Winter Frontal Rain)</div>
+          <div id="statRechargeSub" class="text-xs text-slate-600 mt-0.5">Thin upland soil rapidly transmits rain into open fractures.</div>
+        </div>
+
+        <!-- Metric 2: Upland Water Table -->
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80">
+          <div class="flex justify-between items-baseline">
+            <span class="text-[11px] font-semibold uppercase text-slate-500">Upland Hydraulic Head</span>
+            <span id="statHeadVal" class="text-sm font-bold text-sky-700">+18.5 m asl</span>
+          </div>
+          <div class="w-full bg-slate-200 h-2 rounded-full mt-2 overflow-hidden">
+            <div id="statHeadBar" class="bg-sky-500 h-full rounded-full transition-all duration-300" style="width: 88%;"></div>
+          </div>
+        </div>
+
+        <!-- Metric 3: Representative Wells Status -->
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 flex flex-col gap-2">
+          <div class="text-[11px] font-semibold uppercase text-slate-500">Well Water Column Status</div>
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-medium text-slate-700">Well A (Shallow Upland):</span>
+            <span id="statWellA" class="font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Full Yield</span>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-medium text-slate-700">Well B (Mid-Slope Perched):</span>
+            <span id="statWellB" class="font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Active Bedding Flow</span>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-medium text-slate-700">Well C (Deep Coastal):</span>
+            <span id="statWellC" class="font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Fresh / Pressurized</span>
+          </div>
+        </div>
+
+        <!-- Metric 4: Contact Spring & Saltwater Risk -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80">
+            <div class="text-[11px] font-semibold uppercase text-slate-500">Contact Springs</div>
+            <div id="statSpring" class="text-xs sm:text-sm font-bold text-sky-700 mt-1">Strong Seepage</div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80">
+            <div class="text-[11px] font-semibold uppercase text-slate-500">Saline Intrusion</div>
+            <div id="statSaline" class="text-xs sm:text-sm font-bold text-emerald-700 mt-1">Low Risk</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hydrogeological Mechanisms Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm text-xs text-slate-600 space-y-2.5 leading-relaxed">
+        <h3 class="text-sm font-bold text-slate-800">How Gabriola's Bedrock Controls Flow</h3>
+        <p>
+          <strong class="text-slate-800">1. Dual-Speed Clock:</strong> Pressure waves travel through open fractures and parted bedding planes in <em>days to weeks</em>, while slow matrix drainage in tight sandstone pores spans <em>years to decades</em>.
+        </p>
+        <p>
+          <strong class="text-slate-800">2. Perched Shale Contacts:</strong> Low-permeability Northumberland &amp; Spray mudstone beds hold water up in overlying sandstone, feeding hillside contact springs and Well B during wet months.
+        </p>
+        <p>
+          <strong class="text-slate-800">3. Multi-Year Pumping Impact:</strong> When deep extraction outpaces winter recharge, cross-cutting faults drain upper perched zones downward and pull the Ghyben-Herzberg saltwater interface upward (~40 m rise per 1 m head drop).
+        </p>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('hydroCanvas');
+      const ctx = canvas.getContext('2d');
+      const wrapper = document.getElementById('canvasWrapper');
+
+      const monthSlider = document.getElementById('monthSlider');
+      const monthLabel = document.getElementById('monthLabel');
+      const pumpingToggle = document.getElementById('pumpingToggle');
+      const pumpingKnob = document.getElementById('pumpingKnob');
+      const presetWinterBtn = document.getElementById('presetWinterBtn');
+      const presetSummerBtn = document.getElementById('presetSummerBtn');
+      const downloadPngBtn = document.getElementById('downloadPngBtn');
+      const toastBanner = document.getElementById('toastBanner');
+      const toastText = document.getElementById('toastText');
+
+      // Telemetry DOM elements
+      const regimeBadge = document.getElementById('regimeBadge');
+      const statRecharge = document.getElementById('statRecharge');
+      const statRechargeSub = document.getElementById('statRechargeSub');
+      const statHeadVal = document.getElementById('statHeadVal');
+      const statHeadBar = document.getElementById('statHeadBar');
+      const statWellA = document.getElementById('statWellA');
+      const statWellB = document.getElementById('statWellB');
+      const statWellC = document.getElementById('statWellC');
+      const statSpring = document.getElementById('statSpring');
+      const statSaline = document.getElementById('statSaline');
+
+      // Monthly hydrogeologic curve for Coastal BC / Gabriola Island (0 = Jan ... 11 = Dec)
+      // recharge: 0..1 rainfall infiltration intensity
+      // storage: 0..1 natural seasonal water-table storage level (lags rainfall slightly)
+      const monthsData = [
+        { name: 'January',   phase: 'Peak Winter Recharge',    recharge: 0.95, storage: 0.94, rainText: 'High (Winter Frontal Rain)', rainDesc: 'Saturated thin soil transmits rain rapidly into open fractures.' },
+        { name: 'February',  phase: 'Late Winter Recharge',    recharge: 0.85, storage: 0.96, rainText: 'High (Steady Winter Rain)', rainDesc: 'Aquifer storage peaks; hillside contact springs flow strongly.' },
+        { name: 'March',     phase: 'Early Spring Transition', recharge: 0.65, storage: 0.90, rainText: 'Moderate-High (Spring Showers)', rainDesc: 'Recharge slows as evapotranspiration begins rising.' },
+        { name: 'April',     phase: 'Spring Recession',        recharge: 0.42, storage: 0.78, rainText: 'Moderate (Tapering Rain)', rainDesc: 'Upper fractures begin draining toward valleys and coast.' },
+        { name: 'May',       phase: 'Late Spring Drawdown',    recharge: 0.22, storage: 0.63, rainText: 'Low-Moderate (Drying Soils)', rainDesc: 'Soil moisture deficit develops; perched zones thin out.' },
+        { name: 'June',      phase: 'Early Summer Dry Period', recharge: 0.10, storage: 0.48, rainText: 'Low (Summer Dry Spell)', rainDesc: 'Minimal rainfall recharge; wells rely on fracture & matrix storage.' },
+        { name: 'July',      phase: 'Mid-Summer Drawdown',     recharge: 0.04, storage: 0.34, rainText: 'Very Low (Summer Drought)', rainDesc: 'Shallow upland water table drops; seasonal springs weaken.' },
+        { name: 'August',    phase: 'Late Summer Peak Stress', recharge: 0.03, storage: 0.22, rainText: 'Very Low (Peak Dry Season)', rainDesc: 'Lowest seasonal head; coastal freshwater lens thins.' },
+        { name: 'September', phase: 'Autumn Minimum Baseline', recharge: 0.14, storage: 0.18, rainText: 'Low (First Autumn Showers)', rainDesc: 'Dry soil absorbs early rain before deep fracture recharge starts.' },
+        { name: 'October',   phase: 'Autumn Wetting Front',    recharge: 0.55, storage: 0.35, rainText: 'Moderate-High (Autumn Storms)', rainDesc: 'Soil wetting completes; rapid pressure pulse enters upper fractures.' },
+        { name: 'November',  phase: 'Major Winter Recharge',   recharge: 0.92, storage: 0.64, rainText: 'Very High (Atmospheric Rivers)', rainDesc: 'Water table rises rapidly along bedding planes and joints.' },
+        { name: 'December',  phase: 'Winter Storage Rebuild',  recharge: 0.98, storage: 0.85, rainText: 'Very High (Winter Rain)', rainDesc: 'Deep and shallow fracture networks replenish.' }
+      ];
+
+      let currentMonth = 0;
+      let heavyPumping = false;
+      let animTime = 0;
+
+      // Particles representing groundwater movement along bedding planes & fractures
+      const particles = [];
+      const NUM_PARTICLES = 65;
+
+      function initParticles() {
+        particles.length = 0;
+        for (let i = 0; i < NUM_PARTICLES; i++) {
+          particles.push({
+            progress: Math.random(),
+            pathIndex: i % 5, // 0,1: upper & middle bedding planes; 2: vertical fault; 3,4: shallow joints
+            speedOffset: 0.75 + Math.random() * 0.5,
+            size: 2.2 + Math.random() * 1.4
+          });
+        }
+      }
+      initParticles();
+
+      function showToast(msg) {
+        toastText.textContent = msg;
+        toastBanner.classList.remove('hidden');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          toastBanner.classList.add('hidden');
+        }, 3200);
+      }
+
+      // Compute current hydrological state values
+      function getHydroState() {
+        const m = monthsData[currentMonth];
+        // Heavy multi-year pumping creates a persistent structural head deficit (-0.34 storage units)
+        // plus extra summer drawdown stress
+        const pumpingPenalty = heavyPumping ? 0.34 : 0.0;
+        const effectiveStorage = Math.max(0.04, m.storage - pumpingPenalty);
+        const uplandHeadMeters = (4.0 + effectiveStorage * 16.0).toFixed(1); // +4.6 m to +19.4 m asl
+        const springActive = effectiveStorage > 0.36;
+        const springStrength = Math.max(0, (effectiveStorage - 0.32) / 0.68);
+
+        return {
+          monthName: m.name,
+          phase: m.phase,
+          recharge: m.recharge,
+          rawStorage: m.storage,
+          effectiveStorage,
+          uplandHeadMeters,
+          springActive,
+          springStrength,
+          rainText: m.rainText,
+          rainDesc: m.rainDesc
+        };
+      }
+
+      function setBadge(el, text, level) {
+        el.textContent = text;
+        el.className = 'font-semibold px-2 py-0.5 rounded text-xs ';
+        if (level === 'good') {
+          el.className += 'bg-emerald-100 text-emerald-800';
+        } else if (level === 'warn') {
+          el.className += 'bg-amber-100 text-amber-800';
+        } else {
+          el.className += 'bg-rose-100 text-rose-800';
+        }
+      }
+
+      function updateTelemetry() {
+        const st = getHydroState();
+        monthLabel.textContent = `${st.monthName} — ${st.phase}`;
+        statRecharge.textContent = st.rainText;
+        statRechargeSub.textContent = st.rainDesc;
+
+        statHeadVal.textContent = `+${st.uplandHeadMeters} m asl`;
+        const barPct = Math.round(st.effectiveStorage * 100);
+        statHeadBar.style.width = `${barPct}%`;
+        statHeadBar.className = `h-full rounded-full transition-all duration-300 ${
+          barPct > 55 ? 'bg-sky-500' : barPct > 28 ? 'bg-amber-500' : 'bg-rose-500'
+        }`;
+
+        if (heavyPumping) {
+          regimeBadge.textContent = 'Multi-Year Over-Extraction';
+          regimeBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800';
+        } else {
+          regimeBadge.textContent = 'Balanced Annual Cycle';
+          regimeBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        }
+
+        // Well A: Shallow Upland Well
+        if (st.effectiveStorage > 0.55) {
+          setBadge(statWellA, 'Full Yield', 'good');
+        } else if (st.effectiveStorage > 0.26) {
+          setBadge(statWellA, 'Reduced Column', 'warn');
+        } else {
+          setBadge(statWellA, 'Dry / Below Intake', 'bad');
+        }
+
+        // Well B: Mid-Slope Perched Well
+        if (st.effectiveStorage > 0.45) {
+          setBadge(statWellB, 'Active Bedding Flow', 'good');
+        } else if (st.effectiveStorage > 0.22) {
+          setBadge(statWellB, 'Slow Seepage Only', 'warn');
+        } else {
+          setBadge(statWellB, 'Perched Zone Drained', 'bad');
+        }
+
+        // Well C: Deep Coastal Well
+        if (!heavyPumping && st.effectiveStorage > 0.25) {
+          setBadge(statWellC, 'Fresh / Pressurized', 'good');
+        } else if (heavyPumping && st.effectiveStorage <= 0.35) {
+          setBadge(statWellC, 'Brackish Upconing!', 'bad');
+        } else {
+          setBadge(statWellC, 'Drawdown Cone Active', 'warn');
+        }
+
+        // Contact Springs
+        if (st.springStrength > 0.45) {
+          statSpring.textContent = 'Strong Seepage';
+          statSpring.className = 'text-xs sm:text-sm font-bold text-sky-700 mt-1';
+        } else if (st.springStrength > 0.05) {
+          statSpring.textContent = 'Weak Trickle';
+          statSpring.className = 'text-xs sm:text-sm font-bold text-amber-600 mt-1';
+        } else {
+          statSpring.textContent = 'Dry Outcrop';
+          statSpring.className = 'text-xs sm:text-sm font-bold text-rose-600 mt-1';
+        }
+
+        // Saltwater Intrusion Risk
+        if (heavyPumping && st.effectiveStorage < 0.45) {
+          statSaline.textContent = 'High (Upconing)';
+          statSaline.className = 'text-xs sm:text-sm font-bold text-rose-600 mt-1';
+        } else if (heavyPumping || st.effectiveStorage < 0.28) {
+          statSaline.textContent = 'Moderate (Inland Shift)';
+          statSaline.className = 'text-xs sm:text-sm font-bold text-amber-600 mt-1';
+        } else {
+          statSaline.textContent = 'Low (Lens Balanced)';
+          statSaline.className = 'text-xs sm:text-sm font-bold text-emerald-700 mt-1';
+        }
+      }
+
+      // Responsive Canvas Sizing with DevicePixelRatio support
+      function resizeCanvas() {
+        const rect = wrapper.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(rect.width * dpr);
+        canvas.height = Math.floor(rect.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // Topography height function across normalized x in [0, 1]
+      // Left (x=0): Upland ridge (~75m); Center (x=0.45): Mid-slope bench; Right (x=0.80): Salish Sea shoreline
+      function getSurfaceY(nx, H) {
+        if (nx < 0.22) {
+          // Upland plateau & ridge
+          return H * (0.24 + 0.04 * Math.sin(nx * 14));
+        } else if (nx < 0.48) {
+          // Upper-to-mid slope descending to bedding bench
+          const t = (nx - 0.22) / 0.26;
+          return H * (0.28 + 0.16 * (t * t * (3 - 2 * t)));
+        } else if (nx < 0.78) {
+          // Mid-slope to coastal bench
+          const t = (nx - 0.48) / 0.30;
+          return H * (0.44 + 0.20 * (t * t * (3 - 2 * t)));
+        } else {
+          // Shoreline drop into Salish Sea floor
+          const t = (nx - 0.78) / 0.22;
+          return H * (0.64 + 0.14 * Math.min(1, t * 1.4));
+        }
+      }
+
+      // Gently dipping Nanaimo Group strata boundaries (dipping seaward ~8-10 degrees)
+      // Returns Y coordinate at normalized x for horizon index
+      function getStrataY(nx, H, baseOffset) {
+        return H * (baseOffset + nx * 0.17 + Math.sin(nx * 4.5) * 0.012);
+      }
+
+      function drawTree(x, y, scale) {
+        // Trunk
+        ctx.fillStyle = '#5c4033';
+        ctx.fillRect(x - 1.5 * scale, y - 8 * scale, 3 * scale, 8 * scale);
+        // Conifer tiers (Douglas-fir / Garry oak silhouette)
+        ctx.fillStyle = '#1e5631';
+        for (let tier = 0; tier < 3; tier++) {
+          const w = (11 - tier * 2.5) * scale;
+          const topY = y - (22 - tier * 4) * scale;
+          const botY = y - (11 - tier * 3.5) * scale;
+          ctx.beginPath();
+          ctx.moveTo(x, topY);
+          ctx.lineTo(x - w / 2, botY);
+          ctx.lineTo(x + w / 2, botY);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      function renderScene(dt) {
+        const W = wrapper.clientWidth;
+        const H = wrapper.clientHeight;
+        if (W === 0 || H === 0) return;
+
+        const st = getHydroState();
+        animTime += dt;
+
+        // 1. Sky Background (shifts subtly from cool overcast winter to warm summer sky)
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.65);
+        if (st.recharge > 0.5) {
+          skyGrad.addColorStop(0, '#cbd5e1');
+          skyGrad.addColorStop(1, '#e0f2fe');
+        } else {
+          skyGrad.addColorStop(0, '#bae6fd');
+          skyGrad.addColorStop(1, '#f0f9ff');
+        }
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Title stamp inside canvas (useful when exported as PNG)
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 13px Inter, sans-serif';
+        ctx.fillText(`GABRIOLA ISLAND HYDROGEOLOGY — ${st.monthName.toUpperCase()}`, 16, 22);
+        ctx.fillStyle = '#475569';
+        ctx.font = '500 11px Inter, sans-serif';
+        ctx.fillText(
+          `${st.phase} | ${heavyPumping ? 'MODE: Multi-Year Heavy Deep Pumping' : 'MODE: Natural Seasonal Equilibrium'}`,
+          16,
+          38
+        );
+
+        // 2. Rain Streaks during Wet Months (Nov-Mar)
+        if (st.recharge > 0.25) {
+          const dropCount = Math.floor(st.recharge * 55);
+          ctx.strokeStyle = `rgba(2, 132, 199, ${0.18 + st.recharge * 0.25})`;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          for (let i = 0; i < dropCount; i++) {
+            const rx = ((i * 73 + animTime * 90) % (W * 0.82));
+            const ry = ((i * 47 + animTime * 340) % (H * 0.55));
+            const surfY = getSurfaceY(rx / W, H);
+            if (ry < surfY - 6) {
+              ctx.moveTo(rx, ry);
+              ctx.lineTo(rx - 4, ry + 11);
+            }
+          }
+          ctx.stroke();
+        }
+
+        // 3. Salish Sea Body (Right side, x >= 0.78)
+        const seaLevelY = H * 0.64;
+        const seaGrad = ctx.createLinearGradient(0, seaLevelY, 0, H);
+        seaGrad.addColorStop(0, '#0284c7');
+        seaGrad.addColorStop(0.35, '#1d4ed8');
+        seaGrad.addColorStop(1, '#1e3a8a');
+        ctx.fillStyle = seaGrad;
+        ctx.fillRect(W * 0.76, seaLevelY, W * 0.24, H - seaLevelY);
+
+        // Sea surface shimmer line
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(W * 0.78, seaLevelY);
+        ctx.lineTo(W, seaLevelY);
+        ctx.stroke();
+
+        ctx.fillStyle = '#e0f2fe';
+        ctx.font = '600 11px Inter, sans-serif';
+        ctx.fillText('SALISH SEA', W * 0.84, seaLevelY + 18);
+        ctx.font = '400 10px Inter, sans-serif';
+        ctx.fillText('(0 m Mean Sea Level)', W * 0.815, seaLevelY + 32);
+
+        // 4. Clip Bedrock Cross-Section to Topography
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(0, H);
+        for (let px = 0; px <= W; px += 6) {
+          ctx.lineTo(px, getSurfaceY(px / W, H));
+        }
+        ctx.lineTo(W, H);
+        ctx.closePath();
+        ctx.clip();
+
+        // Strata Layers (Alternating Sandstone & Mudstone/Shale Aquitards)
+        const strata = [
+          { top: 0.15, bot: 0.42, color: '#e6d3a7', label: 'Gabriola Fm. Sandstone (Fractured)', isShale: false },
+          { top: 0.42, bot: 0.51, color: '#64748b', label: 'Northumberland Mudstone / Shale (Aquitard)', isShale: true },
+          { top: 0.51, bot: 0.70, color: '#dec792', label: 'Geoffrey Fm. Sandstone (Lower Aquifer)', isShale: false },
+          { top: 0.70, bot: 0.79, color: '#475569', label: 'Spray Mudstone / Shale (Aquitard)', isShale: true },
+          { top: 0.79, bot: 1.05, color: '#d4ba82', label: 'Deep Nanaimo Group Sandstone', isShale: false }
+        ];
+
+        strata.forEach((layer) => {
+          ctx.fillStyle = layer.color;
+          ctx.beginPath();
+          for (let px = 0; px <= W; px += 8) {
+            const y = getStrataY(px / W, H, layer.top);
+            if (px === 0) ctx.moveTo(px, y);
+            else ctx.lineTo(px, y);
+          }
+          for (let px = W; px >= 0; px -= 8) {
+            const y = getStrataY(px / W, H, layer.bot);
+            ctx.lineTo(px, y);
+          }
+          ctx.closePath();
+          ctx.fill();
+
+          // Subtle sedimentary bedding texture lines
+          ctx.strokeStyle = layer.isShale ? 'rgba(15, 23, 42, 0.25)' : 'rgba(146, 114, 58, 0.25)';
+          ctx.lineWidth = 1;
+          for (let sub = 0.25; sub < 0.9; sub += 0.32) {
+            const off = layer.top + (layer.bot - layer.top) * sub;
+            ctx.beginPath();
+            for (let px = 0; px <= W; px += 12) {
+              const y = getStrataY(px / W, H, off);
+              if (px === 0) ctx.moveTo(px, y);
+              else ctx.lineTo(px, y);
+            }
+            ctx.stroke();
+          }
+        });
+
+        // 5. Saturated Freshwater Lens & Perched Zones
+        // Main water table height rises with effectiveStorage
+        const wtDrop = (1 - st.effectiveStorage) * (H * 0.16);
+        function getMainWaterTableY(nx) {
+          // Slopes smoothly from upland head down to sea level at shoreline (nx = 0.78)
+          const uplandWT = H * 0.30 + wtDrop;
+          const coastalWT = seaLevelY;
+          if (nx >= 0.78) return seaLevelY;
+          const ratio = Math.pow(nx / 0.78, 1.25);
+          let y = uplandWT + (coastalWT - uplandWT) * ratio;
+
+          // Local drawdown cone around Deep Coastal Well C (nx = 0.69) when pumping
+          if (heavyPumping) {
+            const distC = Math.abs(nx - 0.69);
+            if (distC < 0.14) {
+              y += (1 - distC / 0.14) * (H * 0.085);
+            }
+          }
+          return Math.max(getSurfaceY(nx, H) + 3, y);
+        }
+
+        // Ghyben-Herzberg Saltwater Wedge at depth beneath coastline
+        // Every 1m drop in freshwater head raises saltwater interface ~40m (exaggerated visually for clarity)
+        const wedgeInlandReach = 0.63 - (1 - st.effectiveStorage) * 0.14 - (heavyPumping ? 0.08 : 0);
+        const upconeX = W * 0.69;
+        const upconeLift = heavyPumping ? H * (0.14 + (1 - st.effectiveStorage) * 0.08) : 0;
+
+        // Fill Freshwater Zone below Main Water Table and above Saltwater Wedge
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+        ctx.beginPath();
+        for (let px = 0; px <= W * 0.78; px += 6) {
+          const y = getMainWaterTableY(px / W);
+          if (px === 0) ctx.moveTo(px, y);
+          else ctx.lineTo(px, y);
+        }
+        ctx.lineTo(W * 0.78, H);
+        ctx.lineTo(0, H);
+        ctx.closePath();
+        ctx.fill();
+
+        // Draw Saltwater Wedge Polygon (dense saline groundwater intruding beneath freshwater lens)
+        const salineGrad = ctx.createLinearGradient(W * 0.55, H * 0.65, W * 0.85, H);
+        salineGrad.addColorStop(0, 'rgba(30, 58, 138, 0.78)');
+        salineGrad.addColorStop(1, 'rgba(23, 37, 84, 0.92)');
+        ctx.fillStyle = salineGrad;
+        ctx.beginPath();
+        ctx.moveTo(W * 0.78, seaLevelY);
+        ctx.lineTo(W, seaLevelY);
+        ctx.lineTo(W, H);
+        ctx.lineTo(W * wedgeInlandReach, H);
+        // Curve up toward shoreline with optional upconing beneath Well C
+        const midWedgeX = W * ((wedgeInlandReach + 0.78) / 2);
+        const midWedgeY = H * 0.82 - upconeLift;
+        ctx.quadraticCurveTo(upconeX, midWedgeY, W * 0.78, seaLevelY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Dashed Transition Zone (Brackish Mixing Interface)
+        ctx.strokeStyle = '#93c5fd';
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(W * wedgeInlandReach, H);
+        ctx.quadraticCurveTo(upconeX, midWedgeY, W * 0.78, seaLevelY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Perched Saturation Lens sitting directly above Northumberland Mudstone Aquitard (nx = 0.24..0.46)
+        if (st.effectiveStorage > 0.24) {
+          const perchThickness = (st.effectiveStorage - 0.22) * (H * 0.065);
+          ctx.fillStyle = 'rgba(14, 165, 233, 0.38)';
+          ctx.beginPath();
+          for (let px = W * 0.23; px <= W * 0.465; px += 5) {
+            const nx = px / W;
+            const shaleTop = getStrataY(nx, H, 0.42);
+            const surf = getSurfaceY(nx, H);
+            const yTop = Math.max(surf + 2, shaleTop - perchThickness);
+            if (px === W * 0.23) ctx.moveTo(px, yTop);
+            else ctx.lineTo(px, yTop);
+          }
+          for (let px = W * 0.465; px >= W * 0.23; px -= 5) {
+            const shaleTop = getStrataY(px / W, H, 0.42);
+            ctx.lineTo(px, shaleTop);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // 6. Bedding-Plane Conduits, Vertical Joints, and Cross-Cutting Fault Zone
+        // Open Bedding Planes (highlighted blue channels along sandstone-shale contacts)
+        const beddingContacts = [0.42, 0.51, 0.70];
+        beddingContacts.forEach((offset, idx) => {
+          ctx.strokeStyle = idx === 0 ? 'rgba(2, 132, 199, 0.8)' : 'rgba(14, 165, 233, 0.55)';
+          ctx.lineWidth = idx === 0 ? 2.4 : 1.8;
+          ctx.beginPath();
+          for (let px = 0; px <= W * 0.78; px += 8) {
+            const y = getStrataY(px / W, H, offset);
+            if (px === 0) ctx.moveTo(px, y);
+            else ctx.lineTo(px, y);
+          }
+          ctx.stroke();
+        });
+
+        // Vertical & Sub-vertical Stress-Relief Joints
+        const jointXs = [0.11, 0.17, 0.29, 0.36, 0.53, 0.62];
+        ctx.strokeStyle = 'rgba(3, 105, 161, 0.65)';
+        ctx.lineWidth = 1.6;
+        jointXs.forEach((jx, i) => {
+          const topY = getSurfaceY(jx, H) + 4;
+          const botY = getStrataY(jx, H, i % 2 === 0 ? 0.51 : 0.70);
+          ctx.beginPath();
+          ctx.moveTo(W * jx, topY);
+          ctx.lineTo(W * (jx + 0.015), botY);
+          ctx.stroke();
+        });
+
+        // Major Cross-Cutting Fault Zone (connects upper & lower aquifers; drains perched zone when deep pumping)
+        const faultTopX = W * 0.49;
+        const faultBotX = W * 0.56;
+        ctx.strokeStyle = heavyPumping ? '#e11d48' : '#0284c7';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(faultTopX, getSurfaceY(0.49, H));
+        ctx.lineTo(faultBotX, H * 0.92);
+        ctx.stroke();
+
+        ctx.strokeStyle = heavyPumping ? 'rgba(225, 29, 72, 0.35)' : 'rgba(2, 132, 199, 0.25)';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(faultTopX, getSurfaceY(0.49, H));
+        ctx.lineTo(faultBotX, H * 0.92);
+        ctx.stroke();
+
+        // 7. Animated Groundwater Flow Particles
+        const flowSpeedFactor = 0.15 + st.effectiveStorage * 0.85;
+        particles.forEach((p) => {
+          p.progress = (p.progress + dt * 0.11 * flowSpeedFactor * p.speedOffset) % 1;
+          let px, py;
+          if (p.pathIndex === 0) {
+            // Upper bedding plane above Northumberland shale
+            const nx = 0.06 + p.progress * 0.40;
+            px = W * nx;
+            py = getStrataY(nx, H, 0.42) - 2;
+          } else if (p.pathIndex === 1) {
+            // Lower sandstone flow above Spray shale
+            const nx = 0.12 + p.progress * 0.64;
+            px = W * nx;
+            py = getStrataY(nx, H, 0.70) - 2;
+          } else if (p.pathIndex === 2) {
+            // Vertical fault zone flow (downward recharge, accelerated during deep pumping)
+            const t = p.progress;
+            px = faultTopX + (faultBotX - faultTopX) * t;
+            const startY = getSurfaceY(0.49, H) + 8;
+            py = startY + (H * 0.86 - startY) * t;
+          } else {
+            // Shallow vertical joint percolation
+            const jx = p.pathIndex === 3 ? 0.17 : 0.36;
+            const t = p.progress;
+            px = W * (jx + 0.015 * t);
+            const topY = getSurfaceY(jx, H) + 5;
+            const botY = getStrataY(jx, H, 0.42);
+            py = topY + (botY - topY) * t;
+          }
+
+          ctx.fillStyle = p.pathIndex === 2 && heavyPumping ? '#fb7185' : '#0284c7';
+          ctx.beginPath();
+          ctx.arc(px, py, p.size * (0.65 + st.effectiveStorage * 0.45), 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Main Water Table Line
+        ctx.strokeStyle = '#0369a1';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let px = 0; px <= W * 0.78; px += 6) {
+          const y = getMainWaterTableY(px / W);
+          if (px === 0) ctx.moveTo(px, y);
+          else ctx.lineTo(px, y);
+        }
+        ctx.stroke();
+
+        // Thin Discontinuous Soil / Overburden Layer along Upland & Mid-Slope
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        for (let px = 0; px <= W * 0.76; px += 6) {
+          const y = getSurfaceY(px / W, H) + 1.5;
+          if (px === 0) ctx.moveTo(px, y);
+          else ctx.lineTo(px, y);
+        }
+        ctx.stroke();
+
+        ctx.restore(); // End bedrock clip
+
+        // 8. Contact Spring Seepage at Hillside Outcrop (where Northumberland Shale meets surface ~nx = 0.465)
+        const springX = W * 0.465;
+        const springY = getSurfaceY(0.465, H);
+        if (st.springActive) {
+          ctx.fillStyle = '#0ea5e9';
+          ctx.beginPath();
+          ctx.arc(springX, springY, 3 + st.springStrength * 3, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Trickle downslope
+          ctx.strokeStyle = 'rgba(14, 165, 233, 0.85)';
+          ctx.lineWidth = 1.5 + st.springStrength * 1.8;
+          ctx.beginPath();
+          for (let sx = springX; sx <= springX + W * (0.04 + st.springStrength * 0.08); sx += 4) {
+            const sy = getSurfaceY(sx / W, H) - 1;
+            if (sx === springX) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+          ctx.stroke();
+        }
+
+        // 9. Upland Native Conifer Forest Canopy
+        const treePositions = [0.04, 0.08, 0.19, 0.25, 0.39, 0.58];
+        treePositions.forEach((tx, idx) => {
+          drawTree(W * tx, getSurfaceY(tx, H), idx < 3 ? 1.05 : 0.85);
+        });
+
+        // 10. Three Representative Borehole Wells (A, B, C)
+        function drawWell(nx, depthNorm, label, sublabel, waterYOverride) {
+          const wx = W * nx;
+          const surfY = getSurfaceY(nx, H);
+          const botY = H * depthNorm;
+          const casingW = 7;
+
+          // Wellhead cap above ground
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(wx - 6, surfY - 9, 12, 9);
+
+          // Borehole shaft background
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(wx - casingW / 2, surfY, casingW, botY - surfY);
+
+          // Water column inside well
+          const waterTop = Math.min(botY, Math.max(surfY + 4, waterYOverride));
+          if (botY - waterTop > 2) {
+            ctx.fillStyle = (nx > 0.65 && heavyPumping && st.effectiveStorage < 0.45) ? '#1e40af' : '#0ea5e9';
+            ctx.fillRect(wx - casingW / 2 + 1, waterTop, casingW - 2, botY - waterTop);
+          }
+
+          // Casing border
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 1.4;
+          ctx.strokeRect(wx - casingW / 2, surfY, casingW, botY - surfY);
+
+          // Label Tag
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '700 11px Inter, sans-serif';
+          ctx.fillText(label, wx - 18, surfY - 24);
+          ctx.fillStyle = '#475569';
+          ctx.font = '500 10px Inter, sans-serif';
+          ctx.fillText(sublabel, wx - 24, surfY - 12);
+        }
+
+        // Well A: Shallow Upland Well (taps upper fractured sandstone)
+        const wellAWaterY = getMainWaterTableY(0.14);
+        drawWell(0.14, 0.43, 'Well A', 'Shallow Upland', wellAWaterY);
+
+        // Well B: Mid-Slope Perched Well (taps bedding plane above Northumberland shale)
+        const shaleAtB = getStrataY(0.33, H, 0.42);
+        const perchAtB = st.effectiveStorage > 0.24
+          ? shaleAtB - (st.effectiveStorage - 0.22) * (H * 0.065)
+          : shaleAtB + 5;
+        drawWell(0.33, 0.56, 'Well B', 'Perched Contact', perchAtB);
+
+        // Well C: Deep Coastal Well (penetrates lower Geoffrey sandstone)
+        const wellCWaterY = getMainWaterTableY(0.69) + (heavyPumping ? H * 0.05 : 0);
+        drawWell(0.69, 0.87, 'Well C', 'Deep Coastal', wellCWaterY);
+
+        // 11. In-Canvas Geological Callouts
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+        ctx.font = '600 10px Inter, sans-serif';
+        ctx.fillText('Gabriola Sandstone (Fractured)', W * 0.03, H * 0.35);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText('Northumberland Shale Aquitard', W * 0.03, H * 0.475);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+        ctx.fillText('Geoffrey Sandstone Aquifer', W * 0.03, H * 0.61);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText('Spray Shale Aquitard', W * 0.03, H * 0.755);
+
+        // Callout for Spring & Fault
+        ctx.fillStyle = '#0369a1';
+        ctx.font = '600 10px Inter, sans-serif';
+        ctx.fillText('Contact Spring', springX + 6, springY - 6);
+
+        ctx.save();
+        ctx.translate(faultTopX + 8, H * 0.56);
+        ctx.rotate(0.28);
+        ctx.fillStyle = heavyPumping ? '#be123c' : '#0369a1';
+        ctx.fillText('Cross-Cutting Fault', 0, 0);
+        ctx.restore();
+
+        // Saltwater Wedge Label
+        ctx.fillStyle = '#dbeafe';
+        ctx.font = '600 10px Inter, sans-serif';
+        ctx.fillText('Saline Wedge (~1:40 Lens)', W * 0.67, H * 0.95);
+      }
+
+      // Animation Loop
+      let lastTimestamp = 0;
+      function animate(timestamp) {
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
+        lastTimestamp = timestamp;
+
+        renderScene(dt);
+        requestAnimationFrame(animate);
+      }
+
+      // Event Listeners
+      monthSlider.addEventListener('input', (e) => {
+        currentMonth = parseInt(e.target.value, 10);
+        updateTelemetry();
+      });
+
+      pumpingToggle.addEventListener('click', () => {
+        heavyPumping = !heavyPumping;
+        pumpingToggle.setAttribute('aria-checked', String(heavyPumping));
+        if (heavyPumping) {
+          pumpingToggle.classList.remove('bg-slate-300');
+          pumpingToggle.classList.add('bg-rose-600');
+          pumpingKnob.classList.remove('translate-x-0');
+          pumpingKnob.classList.add('translate-x-5');
+        } else {
+          pumpingToggle.classList.remove('bg-rose-600');
+          pumpingToggle.classList.add('bg-slate-300');
+          pumpingKnob.classList.remove('translate-x-5');
+          pumpingKnob.classList.add('translate-x-0');
+        }
+        updateTelemetry();
+      });
+
+      presetWinterBtn.addEventListener('click', () => {
+        currentMonth = 0; // January
+        monthSlider.value = '0';
+        updateTelemetry();
+      });
+
+      presetSummerBtn.addEventListener('click', () => {
+        currentMonth = 8; // September
+        monthSlider.value = '8';
+        updateTelemetry();
+      });
+
+      // Direct High-Resolution PNG Export using canvas.toDataURL
+      downloadPngBtn.addEventListener('click', () => {
+        try {
+          renderScene(0);
+          const dataUrl = canvas.toDataURL('image/png');
+          const link = document.createElement('a');
+          const mName = monthsData[currentMonth].name.toLowerCase();
+          const modeTag = heavyPumping ? 'heavy_pumping' : 'natural_cycle';
+          link.download = `gabriola_groundwater_${mName}_${modeTag}.png`;
+          link.href = dataUrl;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          showToast(`Saved gabriola_groundwater_${mName}_${modeTag}.png`);
+        } catch (err) {
+          showToast('Use Print Screen / Snipping Tool if browser blocks downloads.');
+        }
+      });
+
+      // Initialize on window load
+      window.addEventListener('load', () => {
+        resizeCanvas();
+        updateTelemetry();
+        requestAnimationFrame(animate);
+      });
+    })();
+  </script>
+</body>
+</html>

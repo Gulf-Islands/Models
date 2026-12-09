@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gabriola Island Groundwater Commons & Septic Quality Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b1120;
+      color: #e2e8f0;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      background: #1e293b;
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+    }
+    .toggle-btn {
+      transition: all 0.18s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 selection:bg-sky-500/30">
+
+  <!-- Top Field-Guide Header -->
+  <header class="border-b border-slate-800/90 bg-slate-900/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span class="px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30">
+            Nanaimo Group Fractured Bedrock
+          </span>
+          <span class="px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
+            Quantity + Septic Quality &amp; Micropollutant Model
+          </span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white mt-1">
+          Gabriola Island Groundwater Commons &amp; Onsite Wastewater Cross-Section
+        </h1>
+      </div>
+
+      <!-- Quick Scenario Presets for Community Demos -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs text-slate-400 mr-1 hidden sm:inline">Demo Presets:</span>
+        <button id="preset-winter-risk" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/30 transition">
+          1. Thin-Soil Septic + Unsealed Bore (15 Yr)
+        </button>
+        <button id="preset-summer-stress" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-500/30 transition">
+          2. Late-Summer Pumping + Matrix Lock-In
+        </button>
+        <button id="preset-stewardship" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-500/30 transition">
+          3. OCP Commons Best Practice
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- Interactive Canvas Frame -->
+    <section class="bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
+      <!-- Canvas Top Bar / Legend & View Controls -->
+      <div class="px-4 py-2.5 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-sm bg-sky-400/80 inline-block border border-sky-200/40"></span>
+            <span class="text-slate-300">Clean Recharge / Perched &amp; Regional Water</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-sm bg-amber-500/90 inline-block border border-amber-200/50"></span>
+            <span class="text-slate-300">Effluent Mounding &amp; PPCP/PFAS</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-sm bg-rose-500/85 inline-block border border-rose-200/50"></span>
+            <span class="text-slate-300">Nitrate-N (&gt;10 mg/L) &amp; Matrix Lock-In</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-sm bg-slate-600 inline-block border border-slate-400/40"></span>
+            <span class="text-slate-300">Mudstone / Shale Aquitard</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-sm bg-indigo-900 inline-block border border-indigo-400/50"></span>
+            <span class="text-slate-300">Salish Sea Saltwater Wedge</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="toggle-flow-highlight" class="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition">
+            View: Combined Cross-Section
+          </button>
+          <button id="toggle-labels" class="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+            Labels: ON
+          </button>
+        </div>
+      </div>
+
+      <!-- Responsive Canvas Container -->
+      <div id="canvas-wrapper" class="relative w-full h-[390px] sm:h-[460px] lg:h-[510px] bg-slate-950 cursor-pointer">
+        <canvas id="aquiferCanvas"></canvas>
+        <div class="absolute bottom-2.5 left-3 px-2.5 py-1 rounded-md bg-slate-900/85 border border-slate-700/80 text-[11px] text-slate-300 pointer-events-none">
+          Tip: Click any well, septic field, spring, or rock layer on the diagram for a plain-language explanation
+        </div>
+      </div>
+
+      <!-- Interactive Feature Inspector Banner -->
+      <div id="feature-inspector" class="px-4 py-3 bg-slate-900/95 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-start sm:items-center gap-2.5">
+          <span id="inspector-tag" class="mono text-[11px] px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30 shrink-0">
+            Interactive Guide
+          </span>
+          <p id="inspector-text" class="text-xs text-slate-300 leading-relaxed">
+            Click any feature in the cross-section above—or adjust the <strong class="text-amber-300">Years of Cumulative Septic Discharge</strong> slider below—to see how effluent mounding, persistent PPCPs/PFAS, and unsealed boreholes drive long-term bedrock matrix lock-in.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Control Deck: 5 Hydrogeological & Land-Use Levers -->
+    <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3.5">
+
+      <!-- 1. Season / Recharge Cycle -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-400">1. Seasonal Recharge</span>
+            <span id="season-badge" class="mono text-[11px] px-2 py-0.5 rounded bg-sky-500/15 text-sky-300">Late Winter</span>
+          </div>
+          <p class="text-xs text-slate-400 mb-3">
+            Controls rainfall infiltration, perched water table height, and wet-season hydraulic mounding.
+          </p>
+        </div>
+        <div class="space-y-2">
+          <input id="season-slider" type="range" min="0" max="100" value="15" class="w-full" />
+          <div class="flex justify-between text-[11px] text-slate-400 font-medium">
+            <span>Late-Winter Peak</span>
+            <span>Late-Summer Dry</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Surface Canopy & Soil Integrity -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">2. Surface &amp; Soil Cover</span>
+          </div>
+          <p class="text-xs text-slate-400 mb-3">
+            Intact forest duff slows runoff and dilutes recharge; clearing starves infiltration.
+          </p>
+        </div>
+        <div class="grid grid-cols-1 gap-1.5">
+          <button id="canopy-intact" class="toggle-btn px-3 py-2 rounded-lg text-xs font-semibold text-left border bg-emerald-500/20 border-emerald-500/50 text-emerald-200">
+            Intact Forest Canopy &amp; Duff
+          </button>
+          <button id="canopy-cleared" class="toggle-btn px-3 py-2 rounded-lg text-xs font-medium text-left border bg-slate-800/70 border-slate-700 text-slate-400 hover:text-slate-200">
+            Cleared / Compacted Soil
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. Deep Well Borehole Annular Seal -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-purple-400">3. Deep Well Aquitard Seal</span>
+          </div>
+          <p class="text-xs text-slate-400 mb-3">
+            An unsealed annulus drains perched water downward and pulls septic plumes into deep sandstone.
+          </p>
+        </div>
+        <div class="grid grid-cols-1 gap-1.5">
+          <button id="seal-unsealed" class="toggle-btn px-3 py-2 rounded-lg text-xs font-semibold text-left border bg-rose-500/20 border-rose-500/50 text-rose-200">
+            Unsealed Borehole (Drain Conduit)
+          </button>
+          <button id="seal-grouted" class="toggle-btn px-3 py-2 rounded-lg text-xs font-medium text-left border bg-slate-800/70 border-slate-700 text-slate-400 hover:text-slate-200">
+            Full Annular Grout Seal
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. Regional Pumping Stress -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-400">4. Regional Pumping Draw</span>
+          </div>
+          <p class="text-xs text-slate-400 mb-3">
+            Sustained deep extraction depresses regional head and triggers coastal saltwater upconing.
+          </p>
+        </div>
+        <div class="grid grid-cols-1 gap-1.5">
+          <button id="pump-baseline" class="toggle-btn px-3 py-2 rounded-lg text-xs font-semibold text-left border bg-sky-500/20 border-sky-500/50 text-sky-200">
+            Baseline Domestic Draw
+          </button>
+          <button id="pump-heavy" class="toggle-btn px-3 py-2 rounded-lg text-xs font-medium text-left border bg-slate-800/70 border-slate-700 text-slate-400 hover:text-slate-200">
+            Heavy Multi-Year Pumping
+          </button>
+        </div>
+      </div>
+
+      <!-- 5. Septic Dispersal, Treatment & Multi-Year Cumulative Horizon -->
+      <div class="bg-slate-900/90 border border-amber-500/35 rounded-xl p-4 flex flex-col justify-between ring-1 ring-amber-500/10">
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-400">5. Septic, PPCP &amp; Nitrate</span>
+            <span id="years-badge" class="mono text-[11px] px-2 py-0.5 rounded font-semibold bg-rose-500/20 text-rose-200 border border-rose-400/30">
+              15 Yrs
+            </span>
+          </div>
+          <div class="grid grid-cols-1 gap-1.5 mb-2.5">
+            <button id="septic-off" class="toggle-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-left border bg-slate-800/70 border-slate-700 text-slate-400 hover:text-slate-200">
+              Off / No Septic Discharge
+            </button>
+            <button id="septic-conventional" class="toggle-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-left border bg-amber-500/20 border-amber-500/50 text-amber-200">
+              Conventional in Thin Soil (0.3 m)
+            </button>
+            <button id="septic-engineered" class="toggle-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-left border bg-slate-800/70 border-slate-700 text-slate-400 hover:text-slate-200">
+              Engineered Mound + Type 2/3
+            </button>
+          </div>
+
+          <!-- Maintenance Sub-Toggle for Engineered Type 2/3 Systems -->
+          <div id="maint-control-wrap" class="hidden mb-2.5 p-2 rounded-lg bg-slate-950/80 border border-slate-800 space-y-1">
+            <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <span>Type 2/3 Service Status</span>
+              <span id="maint-status-tag" class="mono text-emerald-300">Annual Service</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1">
+              <button id="maint-active" class="px-2 py-1 rounded text-[11px] font-semibold bg-emerald-500/20 border border-emerald-500/50 text-emerald-200 transition">
+                Maintained
+              </button>
+              <button id="maint-failed" class="px-2 py-1 rounded text-[11px] font-medium bg-slate-800/80 border border-slate-700 text-slate-400 hover:text-slate-200 transition">
+                Unmaintained
+              </button>
+            </div>
+          </div>
+        </div>
+        <div id="years-control-wrap" class="space-y-1.5 pt-1 border-t border-slate-800">
+          <div class="flex justify-between text-[11px] text-slate-300 font-medium">
+            <span>Cumulative Discharge:</span>
+            <span id="years-label" class="mono text-amber-300">15 Years</span>
+          </div>
+          <input id="years-slider" type="range" min="1" max="25" value="15" class="w-full" />
+          <div class="flex justify-between text-[10px] text-slate-400">
+            <span>1 Yr (Initial)</span>
+            <span>10 Yrs</span>
+            <span>25 Yrs (Chronic)</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Live Hydrogeological & Water-Quality Telemetry Dashboard -->
+    <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
+
+      <!-- Card 1: Contact Spring & Perched Lens Water Quality -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+        <div class="flex items-center justify-between mb-1">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Contact Spring &amp; Perched Lens</h3>
+          <span id="diag-perched-badge" class="mono text-[11px] px-2 py-0.5 rounded font-semibold bg-rose-500/20 text-rose-300">Pathogen Alert</span>
+        </div>
+        <div id="diag-perched-title" class="text-sm font-bold text-white mt-1">E. coli / Virus Bypass + High Nitrate</div>
+        <p id="diag-perched-desc" class="text-xs text-slate-400 mt-1.5 leading-relaxed">
+          Thin 0.3 m soil fails to filter pathogens, while hydraulic effluent mounding drives wastewater along the shale aquitard directly to the contact spring.
+        </p>
+      </div>
+
+      <!-- Card 2: Deep Well Nitrate-N, PPCPs & Matrix Lock-In -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+        <div class="flex items-center justify-between mb-1">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Deep Well Nitrate &amp; PPCP/PFAS</h3>
+          <span id="diag-midwell-badge" class="mono text-[11px] px-2 py-0.5 rounded font-semibold bg-rose-500/20 text-rose-300">12.4 mg/L</span>
+        </div>
+        <div id="diag-midwell-title" class="text-sm font-bold text-white mt-1">Exceeds MAC + Persistent Micropollutants</div>
+        <p id="diag-midwell-desc" class="text-xs text-slate-400 mt-1.5 leading-relaxed">
+          Over 15 years, cumulative nitrogen and unremoved PPCPs/PFAS drain down the unsealed borehole into low-dilution bedrock pores.
+        </p>
+      </div>
+
+      <!-- Card 3: Coastal Deep Well & Saltwater Interface -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+        <div class="flex items-center justify-between mb-1">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Coastal Perimeter ("Double Squeeze")</h3>
+          <span id="diag-coastal-badge" class="mono text-[11px] px-2 py-0.5 rounded font-semibold bg-emerald-500/20 text-emerald-300">+2.4 m • 0.3 mg/L</span>
+        </div>
+        <div id="diag-coastal-title" class="text-sm font-bold text-white mt-1">Positive Freshwater Head Maintained</div>
+        <p id="diag-coastal-desc" class="text-xs text-slate-400 mt-1.5 leading-relaxed">
+          Inland hydraulic pressure holds the dense Salish Sea saltwater wedge offshore below the coastal intake screen.
+        </p>
+      </div>
+
+      <!-- Card 4: Legacy Matrix Lock-In & Irreversibility Horizon -->
+      <div class="bg-slate-900/90 border border-sky-500/30 rounded-xl p-4">
+        <div class="flex items-center justify-between mb-1">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-sky-400">Bedrock Matrix Lock-In</h3>
+          <span id="diag-commons-score" class="mono text-[11px] px-2 py-0.5 rounded font-semibold bg-amber-500/20 text-amber-300">Legacy Risk</span>
+        </div>
+        <div id="diag-commons-title" class="text-sm font-bold text-white mt-1">Decadal Back-Diffusion Horizon</div>
+        <p id="diag-commons-desc" class="text-xs text-slate-400 mt-1.5 leading-relaxed">
+          Even maintained Type 2/3 systems pass ~85% of PPCPs/PFAS and ~55% of nitrogen; once diffused into sandstone micropores, contamination bleeds back for decades.
+        </p>
+      </div>
+
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * Gabriola Island Fractured-Bedrock Groundwater, Septic & Micropollutant Cross-Section
+     * Self-contained HTML5 Canvas physics & visual diagnostic model
+     */
+    (function () {
+      const canvas = document.getElementById('aquiferCanvas');
+      const ctx = canvas.getContext('2d');
+      const wrapper = document.getElementById('canvas-wrapper');
+
+      // Simulation State
+      const state = {
+        season: 0.15,
+        intactCanopy: true,
+        groutedSeal: false,
+        heavyPumping: false,
+        septicMode: 'conventional',
+        engineeredMaintained: true,
+        septicYears: 15,
+        highlightPathways: false,
+        showLabels: true,
+        time: 0
+      };
+
+      // Responsive Canvas Sizing
+      function resizeCanvas() {
+        const rect = wrapper.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resizeCanvas);
+
+      // Topography Elevation Helper
+      function getSurfaceY(nx, H) {
+        if (nx <= 0.22) {
+          return H * (0.20 + nx * 0.16);
+        } else if (nx <= 0.48) {
+          const t = (nx - 0.22) / 0.26;
+          return H * (0.235 + t * t * (3 - 2 * t) * 0.185);
+        } else if (nx <= 0.78) {
+          const t = (nx - 0.48) / 0.30;
+          return H * (0.42 + t * 0.18);
+        } else if (nx <= 0.84) {
+          const t = (nx - 0.78) / 0.06;
+          return H * (0.60 + t * 0.14);
+        } else {
+          return H * 0.74;
+        }
+      }
+
+      // Gently seaward-dipping Nanaimo Group Shale Aquitard
+      function getShaleTopY(nx, H) {
+        return H * (0.37 + nx * 0.19);
+      }
+
+      function getShaleBottomY(nx, H) {
+        return getShaleTopY(nx, H) + H * 0.078;
+      }
+
+      // Coupled Hydrogeological, Septic, PPCP/PFAS & Matrix Lock-In Physics Model
+      function computeMetrics() {
+        const wetness = 1 - state.season;
+        const canopyBonus = state.intactCanopy ? 1.0 : 0.48;
+        const effectiveRecharge = wetness * canopyBonus;
+        const dilutionPenalty = state.intactCanopy ? 1.0 : 1.32;
+        const yearFactor = (state.septicYears - 1) / 24;
+
+        // Perched water level above mudstone/shale aquitard
+        const drainPenalty = state.groutedSeal ? 0.0 : 0.36;
+        let perchedLevel = Math.max(0.03, Math.min(1.0, effectiveRecharge * 0.92 + 0.14 - drainPenalty));
+
+        // Hydraulic effluent mounding beneath dispersal field accelerates downward pressure
+        const isEngFailed = state.septicMode === 'engineered' && !state.engineeredMaintained;
+        const wetMounding = (state.septicMode === 'conventional' || isEngFailed)
+          ? (0.18 * wetness + 0.05)
+          : (state.septicMode === 'engineered' ? 0.08 * wetness + 0.03 : 0);
+        perchedLevel = Math.min(1.0, perchedLevel + wetMounding);
+
+        const springFlow = Math.max(0, (perchedLevel - 0.18) / 0.82);
+
+        // Regional deep sandstone hydraulic head
+        const pumpPenalty = state.heavyPumping ? 0.42 : 0.0;
+        const regionalHeadFactor = Math.max(0.08, Math.min(1.0, 0.56 + effectiveRecharge * 0.38 - pumpPenalty));
+        const coastalHeadMeters = Number((-0.4 + regionalHeadFactor * 3.8).toFixed(1));
+        const upconingRisk = coastalHeadMeters < 0.8;
+
+        // Septic plume severity, Nitrate-N (mg/L) & PPCP/PFAS pass-through index (0..100%)
+        let perchedPlumeSeverity = 0;
+        let springNitrateMgL = 0.4;
+        let pathogenBypass = false;
+        let ppcpPassIndex = 0;
+
+        if (state.septicMode === 'conventional') {
+          pathogenBypass = true;
+          const seasonalAmp = 0.95 + 0.25 * wetness;
+          perchedPlumeSeverity = Math.min(1.0, (0.55 + 0.45 * yearFactor) * seasonalAmp);
+          springNitrateMgL = 1.2 + (4.5 + 11.8 * yearFactor) * dilutionPenalty * (0.85 + 0.25 * state.season);
+          ppcpPassIndex = Math.min(100, Math.round((45 + 55 * yearFactor) * (dilutionPenalty * 0.85)));
+        } else if (state.septicMode === 'engineered') {
+          if (state.engineeredMaintained) {
+            pathogenBypass = false;
+            perchedPlumeSeverity = 0.22 + 0.34 * yearFactor;
+            springNitrateMgL = 0.9 + (2.3 + 5.6 * yearFactor) * dilutionPenalty * (0.9 + 0.18 * state.season);
+            // Type 2/3 systems do NOT target synthetic PPCPs/PFAS (~85% pass-through)
+            ppcpPassIndex = Math.min(95, Math.round((38 + 48 * yearFactor) * (dilutionPenalty * 0.85)));
+          } else {
+            pathogenBypass = true;
+            const seasonalAmp = 0.95 + 0.22 * wetness;
+            perchedPlumeSeverity = Math.min(1.0, (0.50 + 0.46 * yearFactor) * seasonalAmp);
+            springNitrateMgL = 1.1 + (4.0 + 10.6 * yearFactor) * dilutionPenalty * (0.88 + 0.22 * state.season);
+            ppcpPassIndex = Math.min(100, Math.round((43 + 54 * yearFactor) * (dilutionPenalty * 0.85)));
+          }
+        }
+
+        // Deep aquifer cross-contamination & Nitrate-N (mg/L) at Mid-Slope Deep Well
+        let deepPlumeSeverity = 0;
+        let deepNitrateMgL = 0.3;
+
+        if (state.septicMode === 'conventional') {
+          if (!state.groutedSeal) {
+            deepPlumeSeverity = Math.min(1.0, 0.38 + 0.62 * yearFactor);
+            deepNitrateMgL = 0.8 + (3.2 + 11.2 * yearFactor) * dilutionPenalty;
+          } else {
+            deepPlumeSeverity = 0.05 + 0.10 * yearFactor;
+            deepNitrateMgL = 0.5 + 1.4 * yearFactor;
+          }
+        } else if (state.septicMode === 'engineered') {
+          if (state.engineeredMaintained) {
+            if (!state.groutedSeal) {
+              deepPlumeSeverity = Math.min(0.82, 0.18 + 0.42 * yearFactor);
+              deepNitrateMgL = 0.7 + (1.8 + 5.4 * yearFactor) * dilutionPenalty;
+            } else {
+              deepPlumeSeverity = 0.03 + 0.06 * yearFactor;
+              deepNitrateMgL = 0.4 + 0.9 * yearFactor;
+            }
+          } else {
+            if (!state.groutedSeal) {
+              deepPlumeSeverity = Math.min(1.0, 0.34 + 0.60 * yearFactor);
+              deepNitrateMgL = 0.8 + (2.9 + 10.1 * yearFactor) * dilutionPenalty;
+            } else {
+              deepPlumeSeverity = 0.05 + 0.09 * yearFactor;
+              deepNitrateMgL = 0.5 + 1.3 * yearFactor;
+            }
+          }
+        }
+
+        // Cumulative down-gradient Nitrate-N (mg/L) arriving at the Coastal Perimeter Well (nx = 0.70)
+        let coastalNitrateMgL = 0.3;
+        if (state.septicMode !== 'off') {
+          const laggingYearFactor = Math.max(0, (state.septicYears - 2) / 23);
+          const downDipFactor = !state.groutedSeal ? 0.78 : 0.34;
+          coastalNitrateMgL = 0.4 + (deepNitrateMgL - 0.3) * downDipFactor + (1.4 * laggingYearFactor * dilutionPenalty);
+        }
+
+        // Bedrock Matrix Back-Diffusion / Legacy Irreversibility Lock-In
+        const matrixLockIn = state.septicMode !== 'off' && (
+          (!state.groutedSeal && state.septicYears >= 12) ||
+          (state.septicYears >= 18) ||
+          (upconingRisk && state.heavyPumping)
+        );
+
+        return {
+          wetness,
+          effectiveRecharge,
+          perchedLevel,
+          springFlow,
+          regionalHeadFactor,
+          coastalHeadMeters,
+          upconingRisk,
+          yearFactor,
+          pathogenBypass,
+          isEngFailed,
+          perchedPlumeSeverity,
+          springNitrateMgL: springNitrateMgL.toFixed(1),
+          deepPlumeSeverity,
+          deepNitrateMgL: deepNitrateMgL.toFixed(1),
+          deepExceedsMAC: deepNitrateMgL >= 10.0,
+          springExceedsMAC: springNitrateMgL >= 10.0,
+          coastalNitrateMgL: coastalNitrateMgL.toFixed(1),
+          coastalElevatedN: coastalNitrateMgL >= 4.5,
+          coastalExceedsMAC: coastalNitrateMgL >= 10.0,
+          ppcpPassIndex,
+          matrixLockIn
+        };
+      }
+
+      // Particle System
+      const rainParticles = Array.from({ length: 40 }, () => ({
+        x: Math.random() * 0.76,
+        y: Math.random() * 0.35,
+        speed: 0.004 + Math.random() * 0.004
+      }));
+
+      const flowParticles = Array.from({ length: 34 }, (_, i) => ({
+        progress: i / 34,
+        band: i % 3,
+        speed: 0.0018 + (i % 5) * 0.00025
+      }));
+
+      const MAX_SEPTIC = 48;
+      const septicParticles = Array.from({ length: MAX_SEPTIC }, (_, i) => ({
+        progress: i / MAX_SEPTIC,
+        route: i % 2 === 0 ? 'perched-spring' : 'down-bore',
+        speed: 0.0020 + (i % 4) * 0.00035,
+        jitter: ((i * 19) % 13) - 6
+      }));
+
+      function drawLabelTag(text, x, y, textColor, bgColor) {
+        if (!state.showLabels) return;
+        ctx.save();
+        ctx.font = '600 10.5px Inter, sans-serif';
+        const padX = 7;
+        const w = ctx.measureText(text).width + padX * 2;
+        const h = 20;
+        const rx = Math.max(6, Math.min(x - w / 2, canvas.getBoundingClientRect().width - w - 6));
+        const ry = Math.max(6, y - h / 2);
+
+        ctx.fillStyle = bgColor || 'rgba(15, 23, 42, 0.88)';
+        ctx.beginPath();
+        ctx.roundRect(rx, ry, w, h, 5);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = textColor || '#e2e8f0';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, rx + w / 2, ry + h / 2 + 0.5);
+        ctx.restore();
+      }
+
+      function drawTree(x, y, scale) {
+        ctx.save();
+        ctx.fillStyle = '#5c4033';
+        ctx.fillRect(x - 2 * scale, y - 9 * scale, 4 * scale, 9 * scale);
+        ctx.fillStyle = '#065f46';
+        for (let t = 0; t < 3; t++) {
+          const w = (14 - t * 3) * scale;
+          const topY = y - (27 - t * 5) * scale;
+          const botY = y - (14 - t * 4.5) * scale;
+          ctx.beginPath();
+          ctx.moveTo(x, topY);
+          ctx.lineTo(x - w / 2, botY);
+          ctx.lineTo(x + w / 2, botY);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawWell(W, H, nx, bottomY, waterTopY, isGrouted, isCoastal, upconingRisk) {
+        const wx = nx * W;
+        const surfY = getSurfaceY(nx, H);
+        const casingW = 9;
+
+        // Wellhead cap
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(wx - 7, surfY - 10, 14, 10);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(wx - 7, surfY - 10, 14, 10);
+
+        // Annular Grout Seal across Shale Aquitard
+        const shaleBot = getShaleBottomY(nx, H);
+        if (isGrouted) {
+          ctx.fillStyle = '#10b981';
+          ctx.fillRect(wx - casingW / 2 - 4, surfY, casingW + 8, shaleBot - surfY + 4);
+        } else if (!isCoastal) {
+          ctx.strokeStyle = 'rgba(244, 63, 94, 0.8)';
+          ctx.setLineDash([3, 3]);
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(wx - casingW / 2 - 3, surfY, casingW + 6, shaleBot - surfY + 4);
+          ctx.setLineDash([]);
+        }
+
+        // Casing Interior
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(wx - casingW / 2, surfY, casingW, bottomY - surfY);
+
+        // Standing Water Column
+        const clampedTop = Math.min(bottomY - 4, Math.max(surfY + 4, waterTopY));
+        ctx.fillStyle = (isCoastal && upconingRisk) ? '#4f46e5' : '#0284c7';
+        ctx.fillRect(wx - casingW / 2 + 1.5, clampedTop, casingW - 3, bottomY - clampedTop);
+
+        // Casing Outline
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.3;
+        ctx.strokeRect(wx - casingW / 2, surfY, casingW, bottomY - surfY);
+
+        // Slotted Intake Screen at Bottom
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1;
+        for (let sy = bottomY - 18; sy < bottomY - 3; sy += 4) {
+          ctx.beginPath();
+          ctx.moveTo(wx - casingW / 2, sy);
+          ctx.lineTo(wx + casingW / 2, sy);
+          ctx.stroke();
+        }
+      }
+
+      function render() {
+        const rect = wrapper.getBoundingClientRect();
+        const W = rect.width;
+        const H = rect.height;
+        if (W <= 0 || H <= 0) return;
+
+        const m = computeMetrics();
+        const seaY = H * 0.65;
+        const dimFactor = state.highlightPathways ? 0.42 : 1.0;
+
+        // 1. Sky Gradient
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, seaY);
+        skyGrad.addColorStop(0, '#090d16');
+        skyGrad.addColorStop(1, '#111b2e');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // 2. Rain Streaks (Winter Recharge)
+        if (m.wetness > 0.12) {
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.15 + m.wetness * 0.35})`;
+          ctx.lineWidth = 1.2;
+          rainParticles.forEach((rp) => {
+            rp.y += rp.speed * (0.6 + m.wetness);
+            rp.x -= rp.speed * 0.25;
+            if (rp.y > getSurfaceY(rp.x, H) / H || rp.x < 0) {
+              rp.x = Math.random() * 0.76;
+              rp.y = 0.02;
+            }
+            const rx = rp.x * W;
+            const ry = rp.y * H;
+            ctx.beginPath();
+            ctx.moveTo(rx, ry);
+            ctx.lineTo(rx - 3, ry + 9);
+            ctx.stroke();
+          });
+        }
+
+        // 3. Salish Sea Body (Right Coastline)
+        const seaGrad = ctx.createLinearGradient(0, seaY, 0, H);
+        seaGrad.addColorStop(0, '#1e3a8a');
+        seaGrad.addColorStop(1, '#172554');
+        ctx.fillStyle = seaGrad;
+        ctx.fillRect(W * 0.78, seaY, W * 0.22, H - seaY);
+
+        ctx.strokeStyle = '#60a5fa';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(W * 0.79, seaY);
+        ctx.lineTo(W, seaY);
+        ctx.stroke();
+
+        // 4. Bedrock Cross-Section (Clipped to Land Topography)
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(0, H);
+        for (let px = 0; px <= W; px += 6) {
+          ctx.lineTo(px, getSurfaceY(px / W, H));
+        }
+        ctx.lineTo(W, H);
+        ctx.closePath();
+        ctx.clip();
+
+        ctx.globalAlpha = dimFactor;
+
+        // Upper Sandstone Formation
+        ctx.fillStyle = '#33291e';
+        ctx.fillRect(0, 0, W, H);
+
+        // Deep Regional Sandstone Formation
+        ctx.fillStyle = '#292118';
+        ctx.beginPath();
+        for (let px = 0; px <= W; px += 8) {
+          const y = getShaleBottomY(px / W, H);
+          if (px === 0) ctx.moveTo(px, y);
+          else ctx.lineTo(px, y);
+        }
+        ctx.lineTo(W, H);
+        ctx.lineTo(0, H);
+        ctx.closePath();
+        ctx.fill();
+
+        // Regional Deep Groundwater Saturation Fill
+        const regWaterTopBase = H * (0.56 - m.regionalHeadFactor * 0.11);
+        ctx.fillStyle = 'rgba(14, 165, 233, 0.24)';
+        ctx.beginPath();
+        for (let px = 0; px <= W * 0.80; px += 8) {
+          const nx = px / W;
+          let wy = regWaterTopBase + nx * (seaY - regWaterTopBase);
+          if (state.heavyPumping) {
+            const dCoast = Math.abs(nx - 0.70);
+            if (dCoast < 0.14) {
+              wy += (1 - dCoast / 0.14) * H * 0.065;
+            }
+          }
+          if (px === 0) ctx.moveTo(px, wy);
+          else ctx.lineTo(px, wy);
+        }
+        ctx.lineTo(W * 0.80, H);
+        ctx.lineTo(0, H);
+        ctx.closePath();
+        ctx.fill();
+
+        // Salish Sea Saltwater Wedge & Ghyben-Herzberg Upconing
+        const toeNx = 0.62 - (1 - m.regionalHeadFactor) * 0.10 - (state.heavyPumping ? 0.07 : 0);
+        const upconeLift = state.heavyPumping
+          ? H * (0.14 + (1 - m.regionalHeadFactor) * 0.08)
+          : H * 0.02;
+        const wedgeGrad = ctx.createLinearGradient(W * toeNx, H, W * 0.82, seaY);
+        wedgeGrad.addColorStop(0, 'rgba(49, 46, 129, 0.82)');
+        wedgeGrad.addColorStop(1, 'rgba(30, 27, 75, 0.95)');
+        ctx.fillStyle = wedgeGrad;
+        ctx.beginPath();
+        ctx.moveTo(W * 0.80, seaY);
+        ctx.lineTo(W, seaY);
+        ctx.lineTo(W, H);
+        ctx.lineTo(W * toeNx, H);
+        ctx.quadraticCurveTo(W * 0.70, H * 0.80 - upconeLift, W * 0.80, seaY);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#818cf8';
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(W * toeNx, H);
+        ctx.quadraticCurveTo(W * 0.70, H * 0.80 - upconeLift, W * 0.80, seaY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Mudstone / Shale Aquitard Layer
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        for (let px = 0; px <= W; px += 8) {
+          const y = getShaleTopY(px / W, H);
+          if (px === 0) ctx.moveTo(px, y);
+          else ctx.lineTo(px, y);
+        }
+        for (let px = W; px >= 0; px -= 8) {
+          const y = getShaleBottomY(px / W, H);
+          ctx.lineTo(px, y);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // Perched Groundwater Lens above Shale Aquitard
+        if (m.perchedLevel > 0.06) {
+          const lensThickness = m.perchedLevel * H * 0.075;
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.36)';
+          ctx.beginPath();
+          for (let px = W * 0.14; px <= W * 0.495; px += 6) {
+            const nx = px / W;
+            const sTop = getShaleTopY(nx, H);
+            const surf = getSurfaceY(nx, H);
+            const yTop = Math.max(surf + 2, sTop - lensThickness);
+            if (px === W * 0.14) ctx.moveTo(px, yTop);
+            else ctx.lineTo(px, yTop);
+          }
+          for (let px = W * 0.495; px >= W * 0.14; px -= 6) {
+            ctx.lineTo(px, getShaleTopY(px / W, H));
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        ctx.globalAlpha = 1.0;
+
+        // Open Sandstone Fracture Network Lines
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+        ctx.lineWidth = 1;
+        [0.16, 0.24, 0.33, 0.56, 0.65].forEach((fx) => {
+          ctx.beginPath();
+          ctx.moveTo(fx * W, getSurfaceY(fx, H) + 6);
+          ctx.lineTo((fx + 0.02) * W, H * 0.88);
+          ctx.stroke();
+        });
+
+        // Septic Contaminant, Effluent Mounding & Multi-Year Nitrate/PPCP Plume Zone
+        const isSepticOn = state.septicMode !== 'off';
+        const isConv = state.septicMode === 'conventional';
+        const fieldNx = 0.26;
+        const fieldX = fieldNx * W;
+        const fieldW = W * 0.068;
+        const fieldSurfY = getSurfaceY(fieldNx + 0.03, H);
+
+        if (isSepticOn) {
+          const isUnmitigated = isConv || m.isEngFailed;
+          const shaleTop = getShaleTopY(fieldNx + 0.03, H);
+          const plumeAlpha = isUnmitigated
+            ? Math.min(0.75, 0.28 + 0.34 * m.yearFactor + 0.14 * m.wetness)
+            : (0.14 + 0.28 * m.yearFactor);
+
+          const grad = ctx.createRadialGradient(
+            fieldX + fieldW * 0.5,
+            fieldSurfY + 12,
+            4,
+            fieldX + fieldW * 1.1,
+            shaleTop - 2,
+            W * 0.15
+          );
+          grad.addColorStop(0, isUnmitigated ? `rgba(244, 63, 94, ${plumeAlpha})` : `rgba(245, 158, 11, ${plumeAlpha})`);
+          grad.addColorStop(0.55, `rgba(245, 158, 11, ${plumeAlpha * 0.85})`);
+          grad.addColorStop(1, 'rgba(234, 88, 12, 0)');
+
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(fieldX - 4, fieldSurfY + 7);
+          ctx.lineTo(fieldX + fieldW + 6, fieldSurfY + 7);
+          ctx.lineTo(0.49 * W, getShaleTopY(0.49, H));
+          ctx.lineTo(0.30 * W, getShaleTopY(0.30, H));
+          ctx.closePath();
+          ctx.fill();
+
+          // Hydraulic Effluent Mound Dome beneath dispersal bed
+          ctx.fillStyle = isUnmitigated ? 'rgba(244, 63, 94, 0.42)' : 'rgba(245, 158, 11, 0.32)';
+          ctx.beginPath();
+          ctx.ellipse(fieldX + fieldW / 2, fieldSurfY + 11, fieldW * 0.72, 6 + m.wetness * 4, 0, 0, Math.PI);
+          ctx.fill();
+
+          if (!state.groutedSeal) {
+            const boreX = 0.42 * W;
+            const shaleBot = getShaleBottomY(0.42, H);
+            const spreadRadius = W * (0.09 + 0.15 * m.yearFactor);
+            const deepAlpha = isUnmitigated
+              ? Math.min(0.72, 0.22 + 0.44 * m.yearFactor)
+              : (0.12 + 0.26 * m.yearFactor);
+
+            const deepGrad = ctx.createRadialGradient(
+              boreX,
+              shaleBot + 26,
+              4,
+              boreX + 26 * m.yearFactor,
+              shaleBot + 48,
+              spreadRadius
+            );
+            deepGrad.addColorStop(0, `rgba(244, 63, 94, ${deepAlpha})`);
+            deepGrad.addColorStop(0.6, `rgba(245, 158, 11, ${deepAlpha * 0.65})`);
+            deepGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+            ctx.fillStyle = deepGrad;
+            ctx.beginPath();
+            ctx.arc(boreX + 18 * m.yearFactor, shaleBot + 45, spreadRadius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Down-gradient plume tongue migrating seaward along dipping sandstone toward Coastal Well (nx = 0.70)
+            if (state.septicYears >= 4) {
+              const reachProgress = Math.min(1, (state.septicYears - 3) / 14);
+              const coastPlumeX = boreX + (0.71 * W - boreX) * reachProgress;
+              const coastPlumeY = getShaleBottomY(0.62, H) + 36;
+              const coastGrad = ctx.createLinearGradient(boreX, shaleBot + 35, coastPlumeX, coastPlumeY);
+              coastGrad.addColorStop(0, `rgba(244, 63, 94, ${deepAlpha * 0.68})`);
+              coastGrad.addColorStop(0.75, `rgba(245, 158, 11, ${deepAlpha * 0.52 * reachProgress})`);
+              coastGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+
+              ctx.fillStyle = coastGrad;
+              ctx.beginPath();
+              ctx.moveTo(boreX, shaleBot + 16);
+              ctx.lineTo(coastPlumeX, coastPlumeY - 14);
+              ctx.lineTo(coastPlumeX, coastPlumeY + 34);
+              ctx.lineTo(boreX, shaleBot + 72);
+              ctx.closePath();
+              ctx.fill();
+            }
+          }
+        }
+
+        // Thin Topsoil Overburden Layer
+        ctx.strokeStyle = state.intactCanopy ? '#15803d' : '#78350f';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        for (let px = 0; px <= W * 0.78; px += 6) {
+          const y = getSurfaceY(px / W, H) + 2;
+          if (px === 0) ctx.moveTo(px, y);
+          else ctx.lineTo(px, y);
+        }
+        ctx.stroke();
+
+        ctx.restore(); // End bedrock clip
+
+        // 5. Forest Canopy Trees (if intact)
+        if (state.intactCanopy) {
+          [0.05, 0.10, 0.16, 0.21, 0.54, 0.61].forEach((tx, idx) => {
+            drawTree(tx * W, getSurfaceY(tx, H), idx < 4 ? 1.05 : 0.85);
+          });
+        }
+
+        // 6. Upslope Septic Dispersal Field Structure
+        if (isSepticOn) {
+          if (state.septicMode === 'engineered') {
+            ctx.beginPath();
+            ctx.moveTo(fieldX - 8, fieldSurfY + 2);
+            ctx.lineTo(fieldX + 4, fieldSurfY - 12);
+            ctx.lineTo(fieldX + fieldW - 4, fieldSurfY - 12);
+            ctx.lineTo(fieldX + fieldW + 8, fieldSurfY + 2);
+            ctx.closePath();
+            ctx.fillStyle = state.engineeredMaintained ? '#d97706' : '#9f1239';
+            ctx.fill();
+            ctx.strokeStyle = state.engineeredMaintained ? '#34d399' : '#fb7185';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+
+            ctx.strokeStyle = state.engineeredMaintained ? '#fef3c7' : '#fecdd3';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(fieldX + 6, fieldSurfY - 6);
+            ctx.lineTo(fieldX + fieldW - 6, fieldSurfY - 6);
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = '#be123c';
+            ctx.fillRect(fieldX, fieldSurfY + 2, fieldW, 6);
+            ctx.strokeStyle = '#fda4af';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(fieldX, fieldSurfY + 2, fieldW, 6);
+          }
+        }
+
+        // 7. Hillside Contact Spring Outcrop (nx = 0.495)
+        const springX = 0.495 * W;
+        const springY = getSurfaceY(0.495, H);
+        if (m.springFlow > 0.05) {
+          const isContaminated = m.pathogenBypass || parseFloat(m.springNitrateMgL) >= 5.0;
+          ctx.fillStyle = isContaminated ? '#f43f5e' : '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(springX, springY, 3.5 + m.springFlow * 3, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = isContaminated ? 'rgba(244, 63, 94, 0.85)' : 'rgba(56, 189, 248, 0.85)';
+          ctx.lineWidth = 1.8 + m.springFlow * 1.5;
+          ctx.beginPath();
+          for (let sx = springX; sx <= springX + W * (0.04 + m.springFlow * 0.06); sx += 4) {
+            const sy = getSurfaceY(sx / W, H) - 1;
+            if (sx === springX) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+          ctx.stroke();
+        }
+
+        // 8. Representative Wells (Mid-Slope Deep Well & Coastal Deep Well)
+        const midWellWaterY = regWaterTopBase + 0.42 * (seaY - regWaterTopBase);
+        drawWell(W, H, 0.42, H * 0.80, midWellWaterY, state.groutedSeal, false, false);
+
+        const coastWellWaterY = regWaterTopBase + 0.70 * (seaY - regWaterTopBase) + (state.heavyPumping ? H * 0.065 : 0);
+        drawWell(W, H, 0.70, H * 0.86, coastWellWaterY, true, true, m.upconingRisk);
+
+        // 9. Animated Clean Groundwater Flow Particles
+        flowParticles.forEach((fp) => {
+          fp.progress = (fp.progress + fp.speed * (0.35 + m.regionalHeadFactor * 0.85)) % 1;
+          let fx, fy;
+          if (fp.band === 0 && m.perchedLevel > 0.08) {
+            const nx = 0.16 + fp.progress * 0.33;
+            fx = nx * W;
+            fy = getShaleTopY(nx, H) - 4;
+          } else if (fp.band === 1) {
+            const nx = 0.08 + fp.progress * 0.68;
+            fx = nx * W;
+            fy = getShaleBottomY(nx, H) + 22;
+          } else {
+            const nx = 0.14 + fp.progress * 0.62;
+            fx = nx * W;
+            fy = H * 0.76;
+          }
+          ctx.fillStyle = 'rgba(125, 211, 252, 0.8)';
+          ctx.beginPath();
+          ctx.arc(fx, fy, 2.1, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // 10. Animated Septic Nitrate, PPCP/PFAS & Pathogen Plume Particles
+        if (state.septicMode !== 'off') {
+          const isUnmitigated = isConv || m.isEngFailed;
+          const densityFactor = isUnmitigated
+            ? (0.45 + 0.55 * m.yearFactor)
+            : (0.22 + 0.40 * m.yearFactor);
+          const activeCount = Math.max(8, Math.floor(MAX_SEPTIC * densityFactor));
+          for (let i = 0; i < activeCount; i++) {
+            const sp = septicParticles[i];
+            sp.progress += sp.speed * (!isUnmitigated ? 0.80 : (0.95 + m.wetness * 0.35));
+            if (sp.progress > 1) {
+              sp.progress = 0;
+              sp.route = (!state.groutedSeal && Math.random() < 0.54) ? 'down-bore' : 'perched-spring';
+            }
+
+            let sx, sy;
+            const startNx = 0.32;
+            if (sp.route === 'down-bore' && !state.groutedSeal) {
+              if (sp.progress < 0.45) {
+                const t = sp.progress / 0.45;
+                const nx = startNx + t * (0.42 - startNx);
+                sx = nx * W;
+                sy = getShaleTopY(nx, H) - 5 + sp.jitter * 0.3;
+              } else {
+                const t = (sp.progress - 0.45) / 0.55;
+                const topBore = getShaleTopY(0.42, H) - 4;
+                const botBore = H * 0.79;
+                const lateralSpread = (45 + 115 * m.yearFactor);
+                sx = 0.42 * W + (t > 0.62 ? (t - 0.62) * lateralSpread : sp.jitter * 0.35);
+                sy = topBore + t * (botBore - topBore);
+              }
+            } else {
+              const nx = startNx + sp.progress * (0.49 - startNx);
+              sx = nx * W;
+              sy = getShaleTopY(nx, H) - 4 + sp.jitter * 0.35;
+            }
+
+            ctx.fillStyle = !isUnmitigated
+              ? (m.yearFactor > 0.6 ? 'rgba(245, 158, 11, 0.85)' : 'rgba(251, 191, 36, 0.74)')
+              : (m.yearFactor > 0.55 ? 'rgba(244, 63, 94, 0.95)' : 'rgba(245, 158, 11, 0.95)');
+            ctx.beginPath();
+            ctx.arc(sx, sy, !isUnmitigated ? (1.9 + m.yearFactor * 0.5) : (2.4 + m.yearFactor * 0.9), 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Down-gradient Nitrate & PPCP Particles migrating seaward toward the Coastal Perimeter Well
+          if (!state.groutedSeal && state.septicYears >= 4) {
+            const coastReach = Math.min(1, (state.septicYears - 3) / 14);
+            const coastParticleCount = Math.max(4, Math.floor(14 * coastReach));
+            for (let c = 0; c < coastParticleCount; c++) {
+              const prog = ((state.time * 0.004 + c / coastParticleCount) % 1);
+              const nx = 0.44 + prog * (0.71 - 0.44) * coastReach;
+              const cx = nx * W;
+              const cy = getShaleBottomY(nx, H) + 26 + ((c % 3) - 1) * 11;
+              ctx.fillStyle = isUnmitigated ? 'rgba(244, 63, 94, 0.85)' : 'rgba(245, 158, 11, 0.8)';
+              ctx.beginPath();
+              ctx.arc(cx, cy, 2.0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        // 11. In-Canvas Geological & Water-Quality Labels
+        drawLabelTag('Upland Recharge Zone', 0.12 * W, getSurfaceY(0.12, H) - 24, '#bae6fd');
+        drawLabelTag('Mudstone / Shale Aquitard', 0.24 * W, (getShaleTopY(0.24, H) + getShaleBottomY(0.24, H)) / 2, '#f1f5f9', 'rgba(30, 41, 59, 0.9)');
+        drawLabelTag(
+          m.matrixLockIn ? 'Deep Sandstone (MATRIX LOCK-IN ACTIVE)' : 'Deep Sandstone Aquifer',
+          0.24 * W,
+          getShaleBottomY(0.24, H) + 38,
+          m.matrixLockIn ? '#fecdd3' : '#fcd34d',
+          m.matrixLockIn ? 'rgba(136, 19, 55, 0.9)' : 'rgba(15, 23, 42, 0.88)'
+        );
+        drawLabelTag('Salish Sea', 0.89 * W, seaY + 24, '#dbeafe', 'rgba(30, 58, 138, 0.85)');
+
+        if (state.septicMode !== 'off') {
+          let septicTag = 'Conventional Septic + Mounding (0.3 m Soil)';
+          let septicTagColor = '#fecdd3';
+          let septicTagBg = 'rgba(136, 19, 55, 0.9)';
+
+          if (state.septicMode === 'engineered' && state.engineeredMaintained) {
+            septicTag = 'Maintained Type 2/3 (~85% PPCP/PFAS Pass-Through)';
+            septicTagColor = '#fde68a';
+            septicTagBg = 'rgba(120, 53, 15, 0.9)';
+          } else if (state.septicMode === 'engineered' && !state.engineeredMaintained) {
+            septicTag = 'UNMAINTAINED Type 2/3 (Bypass Active!)';
+          }
+
+          drawLabelTag(
+            septicTag,
+            fieldX + fieldW / 2,
+            fieldSurfY - 26,
+            septicTagColor,
+            septicTagBg
+          );
+        }
+
+        // Contact Spring Label + Pathogen/Nitrate Warning Callout
+        if (m.springFlow > 0.08) {
+          if (m.pathogenBypass) {
+            drawLabelTag(
+              `PATHOGEN & NITRATE ALERT (${m.springNitrateMgL} mg/L)`,
+              springX + 42,
+              springY - 22,
+              '#fecdd3',
+              'rgba(159, 18, 57, 0.94)'
+            );
+          } else if (state.septicMode === 'engineered' && parseFloat(m.springNitrateMgL) >= 5.0) {
+            drawLabelTag(
+              `Contact Spring (N: ${m.springNitrateMgL} mg/L + PPCPs)`,
+              springX + 38,
+              springY - 22,
+              '#fde68a',
+              'rgba(146, 64, 14, 0.9)'
+            );
+          } else {
+            drawLabelTag('Hillside Contact Spring', springX + 26, springY - 20, '#7dd3fc');
+          }
+        } else {
+          drawLabelTag('Dry Contact Spring', springX + 26, springY - 20, '#fda4af');
+        }
+
+        // Mid-Slope Deep Well Label + Cumulative Nitrate Warning
+        if (!state.groutedSeal && state.septicMode !== 'off') {
+          const isHighN = m.deepExceedsMAC || m.isEngFailed || state.septicMode === 'conventional';
+          drawLabelTag(
+            isHighN
+              ? `AQUIFER DEGRADATION: ${m.deepNitrateMgL} mg/L N + PPCPs`
+              : `Unsealed Bore (${m.deepNitrateMgL} mg/L N + PPCP Drift)`,
+            0.42 * W,
+            getSurfaceY(0.42, H) - 30,
+            isHighN ? '#fecdd3' : '#fde68a',
+            isHighN ? 'rgba(159, 18, 57, 0.94)' : 'rgba(146, 64, 14, 0.92)'
+          );
+        } else {
+          drawLabelTag(
+            state.groutedSeal ? 'Deep Well (Grouted Seal)' : 'Deep Well (Unsealed!)',
+            0.42 * W,
+            getSurfaceY(0.42, H) - 28,
+            state.groutedSeal ? '#6ee7b7' : '#fda4af'
+          );
+        }
+
+        // Coastal Deep Well Label ("Double Squeeze" Callout)
+        let coastalBadgeText = `Coastal Well (+${m.coastalHeadMeters} m MSL)`;
+        let coastalBadgeColor = '#a5b4fc';
+        let coastalBadgeBg = 'rgba(15, 23, 42, 0.88)';
+
+        if (m.upconingRisk && m.coastalElevatedN) {
+          coastalBadgeText = `DOUBLE SQUEEZE: Salt Upconing + ${m.coastalNitrateMgL} mg/L N!`;
+          coastalBadgeColor = '#fecdd3';
+          coastalBadgeBg = 'rgba(159, 18, 57, 0.95)';
+        } else if (m.upconingRisk) {
+          coastalBadgeText = 'Coastal Well (Saltwater Upconing!)';
+          coastalBadgeColor = '#fda4af';
+          coastalBadgeBg = 'rgba(159, 18, 57, 0.92)';
+        } else if (m.coastalElevatedN) {
+          coastalBadgeText = `Coastal Well: ${m.coastalNitrateMgL} mg/L Down-Dip Nitrate`;
+          coastalBadgeColor = '#fde68a';
+          coastalBadgeBg = m.coastalExceedsMAC ? 'rgba(159, 18, 57, 0.94)' : 'rgba(146, 64, 14, 0.92)';
+        }
+
+        drawLabelTag(
+          coastalBadgeText,
+          0.71 * W,
+          getSurfaceY(0.70, H) - 30,
+          coastalBadgeColor,
+          coastalBadgeBg
+        );
+      }
+
+      // Sync Control Buttons & Diagnostic Cards
+      function updateUI() {
+        const m = computeMetrics();
+
+        // Season badge
+        const seasonBadge = document.getElementById('season-badge');
+        if (state.season < 0.30) {
+          seasonBadge.textContent = 'Late Winter';
+          seasonBadge.className = 'mono text-[11px] px-2 py-0.5 rounded bg-sky-500/15 text-sky-300';
+        } else if (state.season < 0.68) {
+          seasonBadge.textContent = 'Spring / Fall';
+          seasonBadge.className = 'mono text-[11px] px-2 py-0.5 rounded bg-teal-500/15 text-teal-300';
+        } else {
+          seasonBadge.textContent = 'Late Summer';
+          seasonBadge.className = 'mono text-[11px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-300';
+        }
+
+        // Toggle helper
+        function setBtnActive(btn, active, activeClasses) {
+          btn.className = 'toggle-btn px-3 py-2 rounded-lg text-xs text-left border ' + (
+            active
+              ? `font-semibold ${activeClasses}`
+              : 'font-medium bg-slate-800/70 border-slate-700 text-slate-400 hover:text-slate-200'
+          );
+        }
+
+        setBtnActive(document.getElementById('canopy-intact'), state.intactCanopy, 'bg-emerald-500/20 border-emerald-500/50 text-emerald-200');
+        setBtnActive(document.getElementById('canopy-cleared'), !state.intactCanopy, 'bg-amber-500/20 border-amber-500/50 text-amber-200');
+
+        setBtnActive(document.getElementById('seal-unsealed'), !state.groutedSeal, 'bg-rose-500/20 border-rose-500/50 text-rose-200');
+        setBtnActive(document.getElementById('seal-grouted'), state.groutedSeal, 'bg-emerald-500/20 border-emerald-500/50 text-emerald-200');
+
+        setBtnActive(document.getElementById('pump-baseline'), !state.heavyPumping, 'bg-sky-500/20 border-sky-500/50 text-sky-200');
+        setBtnActive(document.getElementById('pump-heavy'), state.heavyPumping, 'bg-indigo-500/25 border-indigo-400/50 text-indigo-200');
+
+        setBtnActive(document.getElementById('septic-off'), state.septicMode === 'off', 'bg-slate-700 border-slate-500 text-white');
+        setBtnActive(document.getElementById('septic-conventional'), state.septicMode === 'conventional', 'bg-amber-500/20 border-amber-500/50 text-amber-200');
+        setBtnActive(document.getElementById('septic-engineered'), state.septicMode === 'engineered', 'bg-emerald-500/20 border-emerald-500/50 text-emerald-200');
+
+        // Maintenance sub-toggle visibility & styling
+        const maintWrap = document.getElementById('maint-control-wrap');
+        const maintTag = document.getElementById('maint-status-tag');
+        const maintActiveBtn = document.getElementById('maint-active');
+        const maintFailedBtn = document.getElementById('maint-failed');
+
+        if (state.septicMode === 'engineered') {
+          maintWrap.classList.remove('hidden');
+          if (state.engineeredMaintained) {
+            maintTag.textContent = 'Annual Service';
+            maintTag.className = 'mono text-emerald-300';
+            maintActiveBtn.className = 'px-2 py-1 rounded text-[11px] font-semibold bg-emerald-500/20 border border-emerald-500/50 text-emerald-200 transition';
+            maintFailedBtn.className = 'px-2 py-1 rounded text-[11px] font-medium bg-slate-800/80 border border-slate-700 text-slate-400 hover:text-slate-200 transition';
+          } else {
+            maintTag.textContent = 'Aerator Failed';
+            maintTag.className = 'mono text-rose-300';
+            maintActiveBtn.className = 'px-2 py-1 rounded text-[11px] font-medium bg-slate-800/80 border border-slate-700 text-slate-400 hover:text-slate-200 transition';
+            maintFailedBtn.className = 'px-2 py-1 rounded text-[11px] font-semibold bg-rose-500/20 border border-rose-500/50 text-rose-200 transition';
+          }
+        } else {
+          maintWrap.classList.add('hidden');
+        }
+
+        // Update Years Badge & Slider state
+        const yearsWrap = document.getElementById('years-control-wrap');
+        const yearsBadge = document.getElementById('years-badge');
+        const yearsLabel = document.getElementById('years-label');
+        if (state.septicMode === 'off') {
+          yearsWrap.classList.add('opacity-45', 'pointer-events-none');
+          yearsBadge.textContent = 'Off';
+          yearsBadge.className = 'mono text-[11px] px-2 py-0.5 rounded font-semibold bg-slate-800 text-slate-400 border border-slate-700';
+        } else {
+          yearsWrap.classList.remove('opacity-45', 'pointer-events-none');
+          yearsBadge.textContent = `${state.septicYears} Yrs`;
+          const isUnmitigated = state.septicMode === 'conventional' || m.isEngFailed;
+          yearsBadge.className = isUnmitigated
+            ? 'mono text-[11px] px-2 py-0.5 rounded font-semibold bg-rose-500/20 text-rose-200 border border-rose-400/30'
+            : 'mono text-[11px] px-2 py-0.5 rounded font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/30';
+        }
+        yearsLabel.textContent = `${state.septicYears} ${state.septicYears === 1 ? 'Year' : 'Years'}`;
+
+        // Diagnostic Card 1: Perched Aquifer & Contact Spring
+        const pBadge = document.getElementById('diag-perched-badge');
+        const pTitle = document.getElementById('diag-perched-title');
+        const pDesc = document.getElementById('diag-perched-desc');
+
+        if (m.springFlow <= 0.08) {
+          pBadge.textContent = 'Depleted / Dry';
+          pBadge.className = 'mono text-[11px] px-2 py-0.5 rounded font-semibold bg-rose-500/20 text-rose-300';
+          pTitle.textContent = 'Perched Lens & Spring Depleted';
+          pDesc.textContent = !state.groutedSeal
+            ? 'Dry-season conditions plus vertical drainage down the unsealed mid-slope borehole have emptied the perched lens and dried the hillside contact spring.'
+            : 'Late-summer evaporation and lack of rainfall have depleted shallow perched storage above the shale aquitard.';
+        } else if (m.pathogenBypass) {
+          pBadge.textContent = `Pathogens + ${m.springNitrateMgL} mg/L`;
+          pBadge.className = 'mono text-[11px] px-2 py-0.5 rounded font-semibold bg-rose-500/20 text-rose-300';
+          pTitle.textContent = m.isEngFailed
+            ? 'Unmaintained Type 2/3 Failure & Bypass'
+            : 'Effluent Mounding + Pathogen Bypass';
+          pDesc.textContent = m.isEngFailed
+            ? `Without annual maintenance, aerator/dosing failure lets untreated pathogens and ${m.springNitrateMgL} mg/L Nitrate-N enter the perched spring.`
+            : `Thin 0.3 m soil fails to filter pathogens (echoing 60% coliform / 33% E. coli detections), while effluent mounding pushes ${m.springNitrateMgL} mg/L N to the spring.`;
+        } else if (state.septicMode === 'engineered') {
+          const isDriftHigh = parseFloat(m.springNitrateMgL) >= 5.0;
+          pBadge.textContent = `Spring N: ${m.springNitrateMgL} mg/L`;
+          pBadge.className = isDriftHigh
+            ? 'mono text-[11px] px-2 py-0.5 rounded font-semibold bg-amber-500/20 text-amber-300'
+            : 'mono text-[11px] px-2 py-0.5 rounded font-semibold bg-emerald-500/20 text-emerald-300';
+          pTitle.textContent = 'Pathogens Filtered, PPCPs & Nitrate Pass';
+          pDesc.textContent = `Maintained Type 2/3 treatment removes >99% of pathogens, but ~85% of PPCPs/PFAS and ~55% of nitrogen still pass through (${m.springNitrateMgL} mg/L N at spring).`;
+        } else {
+          pBadge.textContent = 'Clean Discharge';
+          pBadge.className = 'mono text-[11px] px-2 py-0.5 rounded font-semibold bg-emerald-500/20 text-emerald-300';
+          pTitle.textContent = 'Healthy Perched Lens & Contact Spring';
+          pDesc.textContent = 'Perched groundwater above the mudstone aquitard is sustaining clean seepage at the hillside contact spring.';
+        }
+
+        // Diagnostic Card 2: Mid-Slope Deep Well & Nitrate-N + PPCPs
+        const mwBadge = document.getElementById('diag-midwell-badge');
+        const mwTitle = document.getElementById('diag-midwell-title');
+        const mwDesc = document.getElementById('diag-midwell-desc');
+
+        mwBadge.textContent = `${m.deepNitrateMgL} mg/L • PPCP ${m.ppcpPassIndex}%`;
+        if (m.deepExceedsMAC) {
+          mwBadge.className = 'mono text-[11px] px-2 py-0.5 rounded font-semibold bg-rose-500/25 text-rose-200 border border-rose-400/30';
+          mwTitle.textContent = 'Exceeds 10.0 mg/L MAC + Persistent PPCPs';
+          mwDesc.textContent = `After ${state.septicYears} years, continuous nitrogen and unremoved PPCPs/PFAS draining down the unsealed borehole have degraded deep bedrock water.`;
+        } else if (!state.groutedSeal && state.septicMode !== 'off') {
+          mwBadge.className = 'mono text-[11px] px-2 py-0.5 rounded font-semibold bg-amber-500/20 text-amber-300';
+          mwTitle.textContent = m.isEngFailed ? 'Unmaintained Plume Cross-Contamination' : 'Rising Nitrate & PPCP/PFAS Accumulation';
+          mwDesc.textContent = state.septicMode === 'engineered' && state.engineeredMaintained
+            ? `Type 2/3 systems do not target pharmaceuticals or PFAS (~85% pass-through); unsealed boreholes pull both PPCPs and nitrate (${m.deepNitrateMgL} mg/L) into deep fractures.`
+            : `An unsealed annulus pulls septic effluent across the shale aquitard, steadily accumulating Nitrate-N (${m.deepNitrateMgL} mg/L) and forever chemicals.`;
+        } else if (!state.groutedSeal) {
+          mwBadge.className = 'mono text-[11px] px-2 py-0.5 rounded font-semibold bg-amber-500/20 text-amber-300';
+          mwTitle.textContent = 'Unsealed Vertical Drain Conduit';
+          mwDesc.textContent = 'Even without active septic discharge, an unsealed borehole drains perched water downward and leaves the deep aquifer defenseless against future contamination.';
+        } else {
+          mwBadge.className = 'mono text-[11px] px-2 py-0.5 rounded font-semibold bg-emerald-500/20 text-emerald-300';
+          mwTitle.textContent = 'Protected by Full Annular Grout Seal';
+          mwDesc.textContent = `Grouting across the mudstone aquitard blocks downward cross-contamination, keeping deep Nitrate-N low (${m.deepNitrateMgL} mg/L).`;
+        }
+
+        // Diagnostic Card 3: Coastal Deep Well & Saltwater Head ("Double Squeeze")
+        const cBadge = document.getElementById('diag-coastal-badge');
+        const cTitle = document.getElementById('diag-coastal-title');
+        const cDesc = document.getElementById('diag-coastal-desc');
+
+        const sign = m.coastalHeadMeters >= 0 ? '+' : '';
+        cBadge.textContent = `${sign}${m.coastalHeadMeters} m • ${m.coastalNitrateMgL} mg/L`;
+        if (m.upconingRisk && m.coastalElevatedN) {
+          cBadge.className = 'mono text-[11px] px-2 py-0.5 rounded font-semibold bg-rose-500/25 text-rose-200 border border-rose-400/30';
+          cTitle.textContent = 'Coastal "Double Squeeze": Salt + Nitrate';
+          cDesc.textContent = `Perimeter residents are hit from above by down-dip upland nitrate (${m.coastalNitrateMgL} mg/L) and from below by Salish Sea saltwater upconing (~40 m rise per 1 m head drop).`;
+        } else if (m.upconingRisk) {
+          cBadge.className = 'mono text-[11px] px-2 py-0.5 rounded font-semibold bg-rose-500/20 text-rose-300';
+          cTitle.textContent = 'Saltwater Upconing Hazard';
+          cDesc.textContent = 'Low regional freshwater head allows dense Salish Sea brine to rise (~40 m per 1 m head drop) into the coastal intake screen.';
+        } else if (m.coastalElevatedN) {
+          cBadge.className = m.coastalExceedsMAC
+            ? 'mono text-[11px] px-2 py-0.5 rounded font-semibold bg-rose-500/25 text-rose-200 border border-rose-400/30'
+            : 'mono text-[11px] px-2 py-0.5 rounded font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/30';
+          cTitle.textContent = 'Down-Gradient Nitrate Accumulation';
+          cDesc.textContent = `Gravity and seaward-dipping strata funnel upslope septic nitrate (${m.coastalNitrateMgL} mg/L) toward the coastal perimeter—where drilling deeper is blocked by the saltwater wedge.`;
+        } else {
+          cBadge.className = 'mono text-[11px] px-2 py-0.5 rounded font-semibold bg-emerald-500/20 text-emerald-300';
+          cTitle.textContent = 'Freshwater Lens & Purity Protected';
+          cDesc.textContent = `Positive inland head holds the saltwater wedge offshore while grouted seals and upland stewardship keep coastal Nitrate-N low (${m.coastalNitrateMgL} mg/L).`;
+        }
+
+        // Diagnostic Card 4: Legacy Bedrock Matrix Lock-In & Irreversibility
+        const comBadge = document.getElementById('diag-commons-score');
+        const comTitle = document.getElementById('diag-commons-title');
+        const comDesc = document.getElementById('diag-commons-desc');
+
+        if (m.matrixLockIn) {
+          comBadge.textContent = 'LOCK-IN ACTIVE';
+          comBadge.className = 'mono text-[11px] px-2 py-0.5 rounded font-semibold bg-rose-500/25 text-rose-200 border border-rose-400/30';
+          comTitle.textContent = 'Irreversible Matrix Back-Diffusion';
+          comDesc.textContent = 'Dissolved nitrate, PFAS, and pharmaceuticals have diffused into tight sandstone micropores—meaning contamination will bleed back into well water for decades even if discharge stops.';
+        } else if (state.septicMode !== 'off') {
+          comBadge.textContent = 'Accumulating';
+          comBadge.className = 'mono text-[11px] px-2 py-0.5 rounded font-semibold bg-amber-500/20 text-amber-300';
+          comTitle.textContent = 'Pre-Lock-In Window (Act Early)';
+          comDesc.textContent = 'Because residential Type 1/2/3 systems do not remove PPCPs/PFAS and cannot be pump-and-treated out of fractured rock, density caps and grouting must happen before matrix lock-in.';
+        } else {
+          comBadge.textContent = 'Protected';
+          comBadge.className = 'mono text-[11px] px-2 py-0.5 rounded font-semibold bg-emerald-500/20 text-emerald-300';
+          comTitle.textContent = 'Aquifer Matrix Uncompromised';
+          comDesc.textContent = 'Intact forest recharge, grouted aquitard seals, and conservative pumping prevent irreversible matrix contamination and saline hysteresis.';
+        }
+      }
+
+      // Wire Up Interactive Controls
+      document.getElementById('season-slider').addEventListener('input', (e) => {
+        state.season = Number(e.target.value) / 100;
+        updateUI();
+      });
+
+      document.getElementById('canopy-intact').addEventListener('click', () => {
+        state.intactCanopy = true;
+        updateUI();
+      });
+      document.getElementById('canopy-cleared').addEventListener('click', () => {
+        state.intactCanopy = false;
+        updateUI();
+      });
+
+      document.getElementById('seal-unsealed').addEventListener('click', () => {
+        state.groutedSeal = false;
+        updateUI();
+      });
+      document.getElementById('seal-grouted').addEventListener('click', () => {
+        state.groutedSeal = true;
+        updateUI();
+      });
+
+      document.getElementById('pump-baseline').addEventListener('click', () => {
+        state.heavyPumping = false;
+        updateUI();
+      });
+      document.getElementById('pump-heavy').addEventListener('click', () => {
+        state.heavyPumping = true;
+        updateUI();
+      });
+
+      document.getElementById('septic-off').addEventListener('click', () => {
+        state.septicMode = 'off';
+        updateUI();
+      });
+      document.getElementById('septic-conventional').addEventListener('click', () => {
+        state.septicMode = 'conventional';
+        updateUI();
+      });
+      document.getElementById('septic-engineered').addEventListener('click', () => {
+        state.septicMode = 'engineered';
+        updateUI();
+      });
+      document.getElementById('maint-active').addEventListener('click', () => {
+        state.engineeredMaintained = true;
+        updateUI();
+      });
+      document.getElementById('maint-failed').addEventListener('click', () => {
+        state.engineeredMaintained = false;
+        updateUI();
+      });
+      document.getElementById('years-slider').addEventListener('input', (e) => {
+        state.septicYears = Number(e.target.value);
+        updateUI();
+      });
+
+      // Top Header Demo Presets & View Controls
+      document.getElementById('preset-winter-risk').addEventListener('click', () => {
+        state.season = 0.12;
+        document.getElementById('season-slider').value = '12';
+        state.intactCanopy = true;
+        state.groutedSeal = false;
+        state.heavyPumping = false;
+        state.septicMode = 'conventional';
+        state.septicYears = 15;
+        document.getElementById('years-slider').value = '15';
+        updateUI();
+      });
+
+      document.getElementById('preset-summer-stress').addEventListener('click', () => {
+        state.season = 0.92;
+        document.getElementById('season-slider').value = '92';
+        state.intactCanopy = false;
+        state.groutedSeal = false;
+        state.heavyPumping = true;
+        state.septicMode = 'conventional';
+        state.septicYears = 22;
+        document.getElementById('years-slider').value = '22';
+        updateUI();
+      });
+
+      document.getElementById('preset-stewardship').addEventListener('click', () => {
+        state.season = 0.35;
+        document.getElementById('season-slider').value = '35';
+        state.intactCanopy = true;
+        state.groutedSeal = true;
+        state.heavyPumping = false;
+        state.septicMode = 'engineered';
+        state.engineeredMaintained = true;
+        state.septicYears = 15;
+        document.getElementById('years-slider').value = '15';
+        updateUI();
+      });
+
+      document.getElementById('toggle-flow-highlight').addEventListener('click', (e) => {
+        state.highlightPathways = !state.highlightPathways;
+        e.target.textContent = state.highlightPathways
+          ? 'View: Plume & Flow Spotlight'
+          : 'View: Combined Cross-Section';
+      });
+
+      document.getElementById('toggle-labels').addEventListener('click', (e) => {
+        state.showLabels = !state.showLabels;
+        e.target.textContent = state.showLabels ? 'Labels: ON' : 'Labels: OFF';
+      });
+
+      // Click-to-Inspect Educational Guide on Canvas
+      canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / rect.width;
+        const ny = (e.clientY - rect.top) / rect.height;
+        const tagEl = document.getElementById('inspector-tag');
+        const textEl = document.getElementById('inspector-text');
+
+        if (nx > 0.21 && nx < 0.37 && ny < 0.36) {
+          tagEl.textContent = 'Upslope Septic & Effluent Mound';
+          if (state.septicMode === 'conventional') {
+            textEl.innerHTML = `<strong class="text-rose-300">Conventional Trench in 0.3 m Thin Soil:</strong> High effluent volumes create a hydraulic mound beneath the bed, driving pathogens, PPCPs/PFAS, and nitrogen into fractured bedrock over <strong>${state.septicYears} years</strong>.`;
+          } else if (state.septicMode === 'engineered' && state.engineeredMaintained) {
+            textEl.innerHTML = '<strong class="text-amber-300">Maintained Sand Mound + Type 2/3 Treatment:</strong> Removes &gt;99% of pathogens, <strong>but Type 2/3 systems do not target pharmaceuticals or PFAS (~85% pass-through) and still pass ~55% of nitrogen</strong>—requiring strict density caps.';
+          } else if (state.septicMode === 'engineered' && !state.engineeredMaintained) {
+            textEl.innerHTML = '<strong class="text-rose-300">Unmaintained Type 2/3 System (Aerator/Orifice Failure):</strong> Without enforceable annual servicing, mechanical treatment units lose aerobic oxidation and dosing uniformity—reverting to pathogen, PPCP, and nitrate breakthrough.';
+          } else {
+            textEl.innerHTML = '<strong class="text-slate-200">Septic System Off:</strong> No active onsite wastewater discharge is currently modelled on the upslope bench.';
+          }
+        } else if (nx >= 0.38 && nx <= 0.46) {
+          tagEl.textContent = 'Mid-Slope Deep Well';
+          textEl.innerHTML = state.groutedSeal
+            ? '<strong class="text-emerald-300">Grouted Annular Seal:</strong> Cement/bentonite grout across the mudstone aquitard prevents perched water, septic nitrate, and PPCPs from short-circuiting into the deep sandstone aquifer.'
+            : '<strong class="text-rose-300">Unsealed Borehole Conduit:</strong> Without annular grouting through the mudstone aquitard, this well acts as a vertical drain—pulling perched water, nitrate, and persistent PPCPs/PFAS into deep bedrock.';
+        } else if (nx > 0.46 && nx < 0.56 && ny < 0.54) {
+          tagEl.textContent = 'Hillside Contact Spring';
+          textEl.innerHTML = '<strong class="text-sky-300">Perched Contact Spring:</strong> Forms where dipping sandstone meets the impermeable mudstone/shale aquitard at the hillside outcrop. Vulnerable to wet-season effluent mounding and pathogen/nitrate bypass.';
+        } else if (nx >= 0.65 && nx <= 0.76) {
+          tagEl.textContent = 'Coastal Perimeter Well';
+          textEl.innerHTML = '<strong class="text-indigo-300">Coastal "Double Squeeze":</strong> Seaward-dipping strata funnel upslope septic nitrate and PPCPs toward the island perimeter from above, while the Ghyben-Herzberg saltwater interface (~40 m rise per 1 m head drop) blocks drilling deeper from below.';
+        } else {
+          tagEl.textContent = 'Nanaimo Group Bedrock & Matrix';
+          textEl.innerHTML = '<strong class="text-slate-200">Fracture Flow vs. Matrix Back-Diffusion:</strong> Water travels rapidly through sandstone fractures, while dissolved nitrate, PFAS, and pharmaceuticals slowly diffuse into microscopic rock pores—bleeding back out for decades once contaminated.';
+        }
+      });
+
+      // Animation Loop
+      function animate() {
+        state.time += 1;
+        render();
+        requestAnimationFrame(animate);
+      }
+
+      window.addEventListener('load', () => {
+        resizeCanvas();
+        updateUI();
+        animate();
+      });
+    })();
+  </script>
+</body>
+</html>
