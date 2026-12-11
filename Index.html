@@ -1,26 +1,121 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta charset="utf-8">
-<title>Gulf Islands Models</title>
-</head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gulf Islands Groundwater Models</title>
 
+<style>
+body {
+    font-family: Georgia, serif;
+    background: #f4f7f2;
+    color: #243424;
+    margin: 0;
+    padding: 0;
+}
+
+header {
+    background: linear-gradient(135deg,#3d6b8a,#6ea06c);
+    color: white;
+    padding: 50px 20px;
+    text-align: center;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 2.5em;
+}
+
+header p {
+    max-width: 800px;
+    margin: 15px auto 0;
+    font-size: 1.1em;
+}
+
+.container {
+    max-width: 900px;
+    margin: 40px auto;
+    padding: 0 20px;
+}
+
+.card {
+    background: white;
+    border-radius: 12px;
+    padding: 25px;
+    margin-bottom: 25px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.12);
+}
+
+.card h2 {
+    margin-top: 0;
+    color: #245072;
+}
+
+.button {
+    display: inline-block;
+    background: #2c6e49;
+    color: white;
+    text-decoration: none;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-weight: bold;
+}
+
+.button:hover {
+    background: #204f35;
+}
+
+footer {
+    text-align: center;
+    padding: 40px;
+    color: #666;
+}
+</style>
+
+</head>
 <body>
 
-<h1>Gulf Islands Groundwater Models</h1>
+<header>
+    <h1>Gulf Islands Groundwater Models</h1>
+    <p>
+    Interactive visualizations exploring groundwater systems,
+    geology, and water quality within the Gulf Islands region.
+    </p>
+</header>
 
-<p>Select a model:</p>
+<div class="container">
 
-<ul>
-<li><a href="gabriola_island_annual_groundwater_cross_section.html">
-Annual Groundwater Cross Section
-</a></li>
+<div class="card">
+    <h2>Annual Groundwater Cross Section</h2>
+    <p>
+    Explore seasonal groundwater dynamics within the Nanaimo Group
+    sedimentary formations underlying Gabriola Island.
+    </p>
 
-<li><a href="gabriola_island_fractured_bedrock_septic_quality_cross_section(1).html">
-Fractured Bedrock & Septic Quality Cross Section
-</a></li>
+    <a class="button"
+       href="gabriola_island_annual_groundwater_cross_section.html">
+       Open Model
+    </a>
+</div>
 
-</ul>
+<div class="card">
+    <h2>Fractured Bedrock & Septic Quality Cross Section</h2>
+    <p>
+    Examine interactions among fractured bedrock, groundwater flow,
+    and septic-system influences on water quality.
+    </p>
+
+    <a class="button"
+       href="gabriola_island_fractured_bedrock_septic_quality_cross_section(1).html">
+       Open Model
+    </a>
+</div>
+
+</div>
+
+<footer>
+    Gulf Islands Research & Educational Models
+</footer>
 
 </body>
 </html>
