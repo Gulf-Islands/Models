@@ -61,7 +61,7 @@
         </h1>
       </div>
 
-      <!-- Quick Scenario Presets for Community Demos -->
+      <!-- Quick Scenario Presets & Scientific Sources Modal Trigger -->
       <div class="flex flex-wrap items-center gap-2">
         <span class="text-xs text-slate-400 mr-1 hidden sm:inline">Demo Presets:</span>
         <button id="preset-winter-risk" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/30 transition">
@@ -72,6 +72,9 @@
         </button>
         <button id="preset-stewardship" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-500/30 transition">
           3. OCP Commons Best Practice
+        </button>
+        <button id="open-sources-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 transition">
+          Scientific Basis &amp; Citations
         </button>
       </div>
     </div>
@@ -329,6 +332,50 @@
 
   </main>
 
+  <!-- Scientific Basis & Peer-Reviewed Citations Modal -->
+  <div id="sources-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-400">Model Governance &amp; Literature</span>
+          <h2 class="text-base sm:text-lg font-bold text-white">Scientific Basis Governing These Cross-Sections</h2>
+        </div>
+        <button id="close-sources-btn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+          Close
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 text-xs text-slate-300 leading-relaxed">
+        <div class="p-3 rounded-xl bg-sky-500/10 border border-sky-500/30 text-sky-200">
+          <strong>Conceptual Model Framing:</strong> This tool is a process-based conceptual visualization calibrated to peer-reviewed Gulf Island hydrogeology—translating Islands Trust <em>Freshwater Footprint / DRASTIC-Fm</em> mapping, SFU coastal saltwater intrusion research, and fractured-bedrock contaminant transport literature into an interactive educational format.
+        </div>
+        <div>
+          <h3 class="font-bold text-white text-sm mb-1">1. Nanaimo Group Fractured-Bedrock Stratigraphy &amp; Contact Springs</h3>
+          <p class="text-slate-400">Mustard, P. S. (1994), <em>The Upper Cretaceous Nanaimo Group, Georgia Basin</em> (GSC Bulletin 481); England, T. D. J. (1989), GSC Paper 89-1E; Earle, S., &amp; Krogh, E. (2006), VIU; Doe, N. (2008), <em>SHALE</em> #18; Turner, R. J. W. (GSC Emeritus).</p>
+        </div>
+        <div>
+          <h3 class="font-bold text-white text-sm mb-1">2. Gulf Island Recharge, Vulnerability &amp; Bacterial Detections</h3>
+          <p class="text-slate-400">Islands Trust &amp; GW Solutions Inc. (2018–2021), <em>Freshwater Footprint: Groundwater Hazard Mapping</em> (Gabriola Figs. 59 &amp; 69, pp. 124–129 — 60% total coliform / ~33% <em>E. coli</em>); Denny, S. C., Allen, D. M., &amp; Journeay, J. M. (2007), <em>DRASTIC-Fm</em>, <em>Hydrogeology Journal</em>, 15(3), 483–493; RDN Drinking Water &amp; Watershed Protection Observation Well records.</p>
+        </div>
+        <div>
+          <h3 class="font-bold text-white text-sm mb-1">3. Coastal Saltwater Interface &amp; Upconing Mechanics</h3>
+          <p class="text-slate-400">Allen, D. M., &amp; Suchy, M. (2001), <em>Canadian Journal of Earth Sciences</em>, 38(7); Klassen, J., &amp; Allen, D. M. (2017), <em>Assessing the risk of saltwater intrusion in coastal aquifers</em>, <em>Journal of Hydrology</em>, 551, 730–745 (~40 m interface rise per 1 m drop in freshwater head above MSL).</p>
+        </div>
+        <div>
+          <h3 class="font-bold text-white text-sm mb-1">4. Unsealed Borehole Cross-Contamination &amp; Aquitard Seals</h3>
+          <p class="text-slate-400">Santi, P. M., McCray, J. E., &amp; Martens, J. L. (2006), <em>Investigating cross-contamination of aquifers</em>, <em>Hydrogeology Journal</em>, 14(1–2), 51–68; Province of BC (2016), <em>Groundwater Protection Regulation</em> (B.C. Reg. 39/2016, Part 5).</p>
+        </div>
+        <div>
+          <h3 class="font-bold text-white text-sm mb-1">5. Septic Effluent Mounding, Nitrogen &amp; PPCP/PFAS Pass-Through</h3>
+          <p class="text-slate-400">Schaider, L. A., Rodgers, K. M., &amp; Rudel, R. A. (2017), <em>Environmental Science &amp; Technology</em>, 51(13), 7304–7317 (confirming conventional and aerobic Type 2/3 systems do not remove persistent pharmaceuticals and PFAS); U.S. Geological Survey (USGS) Toxic Substances Hydrology Program; Health Canada (2013), <em>Nitrate/Nitrite MAC (10 mg/L)</em>; BC Ministry of Health, <em>Sewerage System Standard Practice Manual (v. 3)</em>.</p>
+        </div>
+        <div>
+          <h3 class="font-bold text-white text-sm mb-1">6. Dual-Porosity Matrix Diffusion &amp; Irreversible Back-Diffusion</h3>
+          <p class="text-slate-400">Parker, B. L., Gillham, R. W., &amp; Cherry, J. A. (1994), <em>Ground Water</em>, 32(5), 805–820; Chapman, S. W., &amp; Parker, B. L. (2005), <em>Plume persistence due to aquitard back diffusion</em>, <em>Water Resources Research</em>, 41(12).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     /**
      * Gabriola Island Fractured-Bedrock Groundwater, Septic & Micropollutant Cross-Section
@@ -434,7 +481,6 @@
             pathogenBypass = false;
             perchedPlumeSeverity = 0.22 + 0.34 * yearFactor;
             springNitrateMgL = 0.9 + (2.3 + 5.6 * yearFactor) * dilutionPenalty * (0.9 + 0.18 * state.season);
-            // Type 2/3 systems do NOT target synthetic PPCPs/PFAS (~85% pass-through)
             ppcpPassIndex = Math.min(95, Math.round((38 + 48 * yearFactor) * (dilutionPenalty * 0.85)));
           } else {
             pathogenBypass = true;
@@ -1465,6 +1511,18 @@
       document.getElementById('toggle-labels').addEventListener('click', (e) => {
         state.showLabels = !state.showLabels;
         e.target.textContent = state.showLabels ? 'Labels: ON' : 'Labels: OFF';
+      });
+
+      // Scientific Basis Modal Controls
+      const sourcesModal = document.getElementById('sources-modal');
+      document.getElementById('open-sources-btn').addEventListener('click', () => {
+        sourcesModal.classList.remove('hidden');
+      });
+      document.getElementById('close-sources-btn').addEventListener('click', () => {
+        sourcesModal.classList.add('hidden');
+      });
+      sourcesModal.addEventListener('click', (e) => {
+        if (e.target === sourcesModal) sourcesModal.classList.add('hidden');
       });
 
       // Click-to-Inspect Educational Guide on Canvas
